@@ -17,6 +17,16 @@ jobs:
           flutter-version: '3.50.1'
       - run: curl -sL -o src.zip "${{ inputs.src }}" && unzip -oq src.zip
       - run: cp proj/android/gradle.properties.github proj/android/gradle.properties
+      - name: Restore signing keystore from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.CASHCHECK_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.CASHCHECK_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.CASHCHECK_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > proj/android/app/cashcheck.keystore
+          printf 'CASHCHECK_STORE_PASSWORD=%s\n' "$STORE_PASSWORD" >> "$GITHUB_ENV"
+          printf 'CASHCHECK_KEY_PASSWORD=%s\n' "$KEY_PASSWORD" >> "$GITHUB_ENV"
+          printf 'CASHCHECK_KEY_ALIAS=cashcheck\n' >> "$GITHUB_ENV"
       - run: cd proj && flutter pub get && flutter build apk --release --dart-define=GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
       - name: Rename APK with version
         run: cd proj && VER=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1) && cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/cashcheck-$VER.apk" && echo "APK_PATH=proj/build/app/outputs/flutter-apk/cashcheck-$VER.apk" >> "$GITHUB_ENV" && echo "VER=$VER" >> "$GITHUB_ENV"
