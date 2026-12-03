@@ -4,7 +4,7 @@ on:
     inputs:
       src:
         description: 'Source zip URL'
-        default: 'https://github.com/PlanEhab2025/cashcheck/releases/download/source-v1.4.0/2-7-cashcheck_repo_v153.zip'
+        default: 'https://github.com/user-attachments/files/35840545/1-1.10.49.zip'
 permissions:
   contents: write
 jobs:
