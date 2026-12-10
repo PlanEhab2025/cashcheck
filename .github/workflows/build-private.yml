@@ -1,0 +1,102 @@
+name: Build private APK (AHooB)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
+  BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
+  PATCH_SHA256: 97f9e79bee52cdf98ea1c5666d00186659fbb4256126a62eb7d88967839a4dac
+  PRIVATE_REPO: PlanEhab2025/ahoob-build-private
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get base source (pinned, digest verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o base.zip "$BASE_ZIP_URL"
+          echo "$BASE_ZIP_SHA256  base.zip" | sha256sum -c -
+          unzip -q base.zip
+
+      - name: Get private patch (digest verified)
+        env:
+          READ_TOKEN: ${{ secrets.AHOOB_PRIVATE_READ }}
+        run: |
+          set -euo pipefail
+          for i in 1 2; do
+            curl -fsSL -H "Authorization: Bearer $READ_TOKEN" \
+              -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/$PRIVATE_REPO/contents/1.10.74.patch.b64.part$i?ref=main" \
+              -o "part$i.b64"
+          done
+          cat part1.b64 part2.b64 | tr -d '\r\n' | base64 -d > 1.10.74.patch
+          echo "$PATCH_SHA256  1.10.74.patch" | sha256sum -c -
+
+      - name: Apply patch and confirm version
+        run: |
+          set -euo pipefail
+          patch -p1 < 1.10.74.patch
+          grep -q '^version: 1.10.74+123' proj/pubspec.yaml
+
+      - name: Prepare android build config
+        run: |
+          set -euo pipefail
+          rm -f proj/android/app/cashcheck.keystore
+          cp proj/android/gradle.properties.github proj/android/gradle.properties
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+
+      - name: Restore signing keystore from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.CASHCHECK_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.CASHCHECK_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.CASHCHECK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_B64" | base64 -d > proj/android/app/cashcheck.keystore
+          printf 'CASHCHECK_STORE_PASSWORD=%s\n' "$STORE_PASSWORD" >> "$GITHUB_ENV"
+          printf 'CASHCHECK_KEY_PASSWORD=%s\n' "$KEY_PASSWORD" >> "$GITHUB_ENV"
+          printf 'CASHCHECK_KEY_ALIAS=cashcheck\n' >> "$GITHUB_ENV"
+
+      - name: Build release APK
+        run: |
+          set -euo pipefail
+          cd proj
+          flutter pub get
+          flutter build apk --release
+
+      - name: Push APK to private repo (no public artifact, no release)
+        env:
+          WRITE_TOKEN: ${{ secrets.AHOOB_PRIVATE_WRITE }}
+        run: |
+          set -euo pipefail
+          VER=$(grep '^version:' proj/pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          APK=proj/build/app/outputs/flutter-apk/app-release.apk
+          test -f "$APK"
+          sha256sum "$APK" | awk '{print $1}' > apk.sha256
+          base64 -w0 "$APK" > apk.b64
+          split -b 6000000 -d -a 2 apk.b64 apkpart
+          for f in apkpart*; do
+            NAME="apk-$VER.part${f#apkpart}.b64"
+            B64=$(base64 -w0 "$f")
+            jq -n --arg m "APK $VER $NAME" --arg c "$B64" '{message:$m, content:$c, branch:"main"}' > body.json
+            curl -fsS -X PUT -H "Authorization: Bearer $WRITE_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/$NAME" \
+              --data @body.json
+            echo "pushed $NAME"
+          done
+          B64=$(printf '%s' "$(cat apk.sha256)" | base64 -w0)
+          jq -n --arg m "APK $VER sha256" --arg c "$B64" '{message:$m, content:$c, branch:"main"}' > body2.json
+          curl -fsS -X PUT -H "Authorization: Bearer $WRITE_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/sha256.txt" \
+            --data @body2.json
+          echo "apk pushed privately for $VER"
