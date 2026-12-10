@@ -139,22 +139,20 @@ jobs:
           split -b 6000000 -d -a 2 apk.b64 apkpart
           for f in apkpart*; do
             NAME="apk-$VER.part${f#apkpart}.b64"
-            B64=$(base64 -w0 "$f")
             SHA=$(curl -s -H "Authorization: Bearer $WRITE_TOKEN" \
               "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/$NAME" | jq -r '.sha // empty')
-            jq -n --arg m "APK $VER $NAME" --arg c "$B64" --arg s "$SHA" \
-              '{message:$m, content:$c, branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > body.json
+            jq -n --rawfile c "$f" --arg m "APK $VER $NAME" --arg s "$SHA" \
+              '{message:$m, content:($c|gsub("[\n\r]";"")), branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > body.json
             curl -fsS -X PUT -H "Authorization: Bearer $WRITE_TOKEN" \
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/$NAME" \
               --data @body.json
             echo "pushed $NAME"
           done
-          B64=$(base64 -w0 apk.sha256)
           SHA=$(curl -s -H "Authorization: Bearer $WRITE_TOKEN" \
             "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/sha256.txt" | jq -r '.sha // empty')
-          jq -n --arg m "APK $VER sha256" --arg c "$B64" --arg s "$SHA" \
-            '{message:$m, content:$c, branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > body2.json
+          jq -n --rawfile c apk.sha256 --arg m "APK $VER sha256" --arg s "$SHA" \
+            '{message:$m, content:($c|gsub("[\n\r]";"")), branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > body2.json
           curl -fsS -X PUT -H "Authorization: Bearer $WRITE_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/sha256.txt" \
