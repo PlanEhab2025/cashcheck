@@ -11,6 +11,7 @@ env:
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
   PATCH_SHA256: 46d4545fe8e05a38db540b5fa2fdfbc5990689e1f95a9d07f9300cabae14d5c4
   PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/1.10.75.patch.enc.b64
+  EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
 jobs:
   build:
@@ -73,27 +74,29 @@ jobs:
           flutter pub get
           flutter build apk --release
 
-      - name: Encrypt APK and upload to a download host
+      - name: Verify signature and version, then upload the installer
         env:
-          KEY: ${{ secrets.CASHCHECK_PATCH_KEY }}
+          EXPECTED_CERT: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
         run: |
           set -euo pipefail
           APK=proj/build/app/outputs/flutter-apk/app-release.apk
           test -f "$APK"
-          sha256sum "$APK" | awk '{print $1}' > apk.sha256
-          VER=$(grep '^version:' proj/pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          printf '%s' "$KEY" > k.txt
-          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -in "$APK" -out "ahoob-$VER.apk.enc" -pass file:k.txt
-          rm -f k.txt
-          echo "APK_SHA256=$(cat apk.sha256)"
+          VER=$(grep '^version:' proj/pubspec.yaml | awk '{print $2}')
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -1)
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
+          echo "apksigner=$APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$APK" > certs.txt
+          cat certs.txt
+          CERT=$(grep -i 'certificate SHA-256 digest' certs.txt | head -1 | sed 's/.*digest: *//' | tr -d ': ' | tr 'A-F' 'a-f')
+          echo "CERT_SHA256=$CERT"
+          test "$CERT" = "$EXPECTED_CERT"
+          if [ -n "$AAPT" ]; then "$AAPT" dump badging "$APK" | head -2 || true; fi
           echo "APK_VERSION=$VER"
+          echo "APK_SHA256=$(sha256sum "$APK" | awk '{print $1}')"
           echo "APK_SIZE=$(stat -c%s "$APK")"
           SRV=$(curl -s https://api.gofile.io/servers | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' | head -1)
           echo "GOFILE_SERVER=$SRV"
           if [ -n "$SRV" ]; then
-            curl -s -F "file=@ahoob-$VER.apk.enc" "https://$SRV.gofile.io/contents/uploadfile" > gofile.json || true
-            cat gofile.json || true
+            curl -s -F "file=@$APK" "https://$SRV.gofile.io/contents/uploadfile" | tee gofile.json || true
             echo
           fi
-          echo "FALLBACK_UPLOAD:"
-          curl -s -F 'file=@ahoob-'"$VER"'.apk.enc' https://0x0.st | tee fallback.txt || true
