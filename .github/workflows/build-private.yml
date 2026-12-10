@@ -9,7 +9,7 @@ permissions:
 env:
   BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
-  PATCH_SHA256: 97f9e79bee52cdf98ea1c5666d00186659fbb4256126a62eb7d88967839a4dac
+  PATCH_SHA256: 46d4545fe8e05a38db540b5fa2fdfbc5990689e1f95a9d07f9300cabae14d5c4
   PRIVATE_REPO: PlanEhab2025/ahoob-build-private
 
 jobs:
@@ -33,7 +33,7 @@ jobs:
           echo "READ repo access: $code"
           code2=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" \
             -H "Accept: application/vnd.github.raw" \
-            "https://api.github.com/repos/$PRIVATE_REPO/contents/1.10.74.patch.b64.part1?ref=main")
+            "https://api.github.com/repos/$PRIVATE_REPO/contents/1.10.75.patch.gz.b64.part1?ref=main")
           echo "READ patch access: $code2"
           if [ "$code" != "200" ] || [ "$code2" != "200" ]; then echo "READ TOKEN NOT OK"; exit 1; fi
 
@@ -81,20 +81,20 @@ jobs:
         run: |
           set -euo pipefail
           READ_TOKEN=$(printf '%s' "$READ_TOKEN" | tr -d '[:space:]')
-          for i in 1 2; do
+          for i in 1; do
             curl -fsSL -H "Authorization: Bearer $READ_TOKEN" \
               -H "Accept: application/vnd.github.raw" \
-              "https://api.github.com/repos/$PRIVATE_REPO/contents/1.10.74.patch.b64.part$i?ref=main" \
+              "https://api.github.com/repos/$PRIVATE_REPO/contents/1.10.75.patch.gz.b64.part$i?ref=main" \
               -o "part$i.b64"
           done
-          cat part1.b64 part2.b64 | tr -d '\r\n' | base64 -d > 1.10.74.patch
-          echo "$PATCH_SHA256  1.10.74.patch" | sha256sum -c -
+          cat part1.b64 | tr -d '\r\n' | base64 -d | gunzip > 1.10.75.patch
+          echo "$PATCH_SHA256  1.10.75.patch" | sha256sum -c -
 
       - name: Apply patch and confirm version
         run: |
           set -euo pipefail
-          patch -p1 < 1.10.74.patch
-          grep -q '^version: 1.10.74+123' proj/pubspec.yaml
+          patch -p1 < 1.10.75.patch
+          grep -q '^version: 1.10.75+124' proj/pubspec.yaml
 
       - name: Prepare android build config
         run: |
