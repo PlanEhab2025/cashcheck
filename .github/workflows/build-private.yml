@@ -13,7 +13,46 @@ env:
   PRIVATE_REPO: PlanEhab2025/ahoob-build-private
 
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check read token can read the private source
+        env:
+          READ_TOKEN: ${{ secrets.AHOOB_PRIVATE_READ }}
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" \
+            "https://api.github.com/repos/$PRIVATE_REPO")
+          echo "read token repo access: $code"
+          test "$code" = "200"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" \
+            -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/$PRIVATE_REPO/contents/1.10.74.patch.b64.part1?ref=main")
+          echo "read token patch access: $code"
+          test "$code" = "200"
+
+      - name: Check write token can write to the private repo
+        env:
+          WRITE_TOKEN: ${{ secrets.AHOOB_PRIVATE_WRITE }}
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $WRITE_TOKEN" \
+            "https://api.github.com/repos/$PRIVATE_REPO")
+          echo "write token repo access: $code"
+          test "$code" = "200"
+          SHA=$(curl -s -H "Authorization: Bearer $WRITE_TOKEN" \
+            "https://api.github.com/repos/$PRIVATE_REPO/contents/preflight.txt" | jq -r '.sha // empty')
+          B64=$(printf 'preflight %s' "$(date -u +%FT%TZ)" | base64 -w0)
+          jq -n --arg c "$B64" --arg s "$SHA" \
+            '{message:"preflight", content:$c, branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > pf.json
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT \
+            -H "Authorization: Bearer $WRITE_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$PRIVATE_REPO/contents/preflight.txt" --data @pf.json)
+          echo "write token write check: $code"
+          case "$code" in 200|201) ;; *) exit 1 ;; esac
+
   build:
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - name: Get base source (pinned, digest verified)
@@ -86,15 +125,21 @@ jobs:
           for f in apkpart*; do
             NAME="apk-$VER.part${f#apkpart}.b64"
             B64=$(base64 -w0 "$f")
-            jq -n --arg m "APK $VER $NAME" --arg c "$B64" '{message:$m, content:$c, branch:"main"}' > body.json
+            SHA=$(curl -s -H "Authorization: Bearer $WRITE_TOKEN" \
+              "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/$NAME" | jq -r '.sha // empty')
+            jq -n --arg m "APK $VER $NAME" --arg c "$B64" --arg s "$SHA" \
+              '{message:$m, content:$c, branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > body.json
             curl -fsS -X PUT -H "Authorization: Bearer $WRITE_TOKEN" \
               -H "Accept: application/vnd.github+json" \
               "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/$NAME" \
               --data @body.json
             echo "pushed $NAME"
           done
-          B64=$(printf '%s' "$(cat apk.sha256)" | base64 -w0)
-          jq -n --arg m "APK $VER sha256" --arg c "$B64" '{message:$m, content:$c, branch:"main"}' > body2.json
+          B64=$(base64 -w0 apk.sha256)
+          SHA=$(curl -s -H "Authorization: Bearer $WRITE_TOKEN" \
+            "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/sha256.txt" | jq -r '.sha // empty')
+          jq -n --arg m "APK $VER sha256" --arg c "$B64" --arg s "$SHA" \
+            '{message:$m, content:$c, branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > body2.json
           curl -fsS -X PUT -H "Authorization: Bearer $WRITE_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/sha256.txt" \
