@@ -10,62 +10,10 @@ env:
   BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
   PATCH_SHA256: 46d4545fe8e05a38db540b5fa2fdfbc5990689e1f95a9d07f9300cabae14d5c4
-  PRIVATE_REPO: PlanEhab2025/ahoob-build-private
+  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/1.10.75.patch.enc.b64
 
 jobs:
-  preflight:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check read token
-        env:
-          READ_TOKEN: ${{ secrets.AHOOB_PRIVATE_READ }}
-        run: |
-          RAW="$READ_TOKEN"
-          READ_TOKEN=$(printf '%s' "$RAW" | tr -d '[:space:]')
-          echo "READ raw_len=${#RAW} trimmed_len=${#READ_TOKEN}"
-          case "$READ_TOKEN" in
-            github_pat_*) echo "READ shape: fine-grained";;
-            ghp_*) echo "READ shape: classic";;
-            *) echo "READ shape: other";;
-          esac
-          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" \
-            "https://api.github.com/repos/$PRIVATE_REPO")
-          echo "READ repo access: $code"
-          code2=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" \
-            -H "Accept: application/vnd.github.raw" \
-            "https://api.github.com/repos/$PRIVATE_REPO/contents/1.10.75.patch.gz.b64.part1?ref=main")
-          echo "READ patch access: $code2"
-          if [ "$code" != "200" ] || [ "$code2" != "200" ]; then echo "READ TOKEN NOT OK"; exit 1; fi
-
-      - name: Check write token
-        if: always()
-        env:
-          WRITE_TOKEN: ${{ secrets.AHOOB_PRIVATE_WRITE }}
-        run: |
-          RAW="$WRITE_TOKEN"
-          WRITE_TOKEN=$(printf '%s' "$RAW" | tr -d '[:space:]')
-          echo "WRITE raw_len=${#RAW} trimmed_len=${#WRITE_TOKEN}"
-          case "$WRITE_TOKEN" in
-            github_pat_*) echo "WRITE shape: fine-grained";;
-            ghp_*) echo "WRITE shape: classic";;
-            *) echo "WRITE shape: other";;
-          esac
-          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $WRITE_TOKEN" \
-            "https://api.github.com/repos/$PRIVATE_REPO")
-          echo "WRITE repo access: $code"
-          SHA=$(curl -s -H "Authorization: Bearer $WRITE_TOKEN" \
-            "https://api.github.com/repos/$PRIVATE_REPO/contents/preflight.txt" | jq -r '.sha // empty')
-          B64=$(printf 'preflight %s' "$(date -u +%FT%TZ)" | base64 -w0)
-          jq -n --arg c "$B64" --arg s "$SHA" \
-            '{message:"preflight", content:$c, branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > pf.json
-          code2=$(curl -s -o /dev/null -w '%{http_code}' -X PUT \
-            -H "Authorization: Bearer $WRITE_TOKEN" -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$PRIVATE_REPO/contents/preflight.txt" --data @pf.json)
-          echo "WRITE put access: $code2"
-          if [ "$code" != "200" ] || { [ "$code2" != "200" ] && [ "$code2" != "201" ]; }; then echo "WRITE TOKEN NOT OK"; exit 1; fi
-
   build:
-    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - name: Get base source (pinned, digest verified)
@@ -75,19 +23,19 @@ jobs:
           echo "$BASE_ZIP_SHA256  base.zip" | sha256sum -c -
           unzip -q base.zip
 
-      - name: Get private patch (digest verified)
+      - name: Get encrypted patch and decrypt
         env:
-          READ_TOKEN: ${{ secrets.AHOOB_PRIVATE_READ }}
+          KEY: ${{ secrets.CASHCHECK_PATCH_KEY }}
         run: |
           set -euo pipefail
-          READ_TOKEN=$(printf '%s' "$READ_TOKEN" | tr -d '[:space:]')
-          for i in 1; do
-            curl -fsSL -H "Authorization: Bearer $READ_TOKEN" \
-              -H "Accept: application/vnd.github.raw" \
-              "https://api.github.com/repos/$PRIVATE_REPO/contents/1.10.75.patch.gz.b64.part$i?ref=main" \
-              -o "part$i.b64"
-          done
-          cat part1.b64 | tr -d '\r\n' | base64 -d | gunzip > 1.10.75.patch
+          test -n "$KEY"
+          curl -fsSL "$PATCH_ENC_URL" -o p.b64
+          printf '%s' "$KEY" > k.txt
+          tr -d '\r\n' < p.b64 | base64 -d > p.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in p.enc -out p.gz -pass file:k.txt
+          rm -f k.txt p.enc p.b64
+          gunzip -c p.gz > 1.10.75.patch
+          rm -f p.gz
           echo "$PATCH_SHA256  1.10.75.patch" | sha256sum -c -
 
       - name: Apply patch and confirm version
@@ -125,36 +73,27 @@ jobs:
           flutter pub get
           flutter build apk --release
 
-      - name: Push APK to private repo (no public artifact, no release)
+      - name: Encrypt APK and upload to a download host
         env:
-          WRITE_TOKEN: ${{ secrets.AHOOB_PRIVATE_WRITE }}
+          KEY: ${{ secrets.CASHCHECK_PATCH_KEY }}
         run: |
           set -euo pipefail
-          WRITE_TOKEN=$(printf '%s' "$WRITE_TOKEN" | tr -d '[:space:]')
-          VER=$(grep '^version:' proj/pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
           APK=proj/build/app/outputs/flutter-apk/app-release.apk
           test -f "$APK"
           sha256sum "$APK" | awk '{print $1}' > apk.sha256
-          base64 -w0 "$APK" > apk.b64
-          split -b 6000000 -d -a 2 apk.b64 apkpart
-          for f in apkpart*; do
-            NAME="apk-$VER.part${f#apkpart}.b64"
-            SHA=$(curl -s -H "Authorization: Bearer $WRITE_TOKEN" \
-              "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/$NAME" | jq -r '.sha // empty')
-            jq -n --rawfile c "$f" --arg m "APK $VER $NAME" --arg s "$SHA" \
-              '{message:$m, content:($c|gsub("[\n\r]";"")), branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > body.json
-            curl -fsS -X PUT -H "Authorization: Bearer $WRITE_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/$NAME" \
-              --data @body.json
-            echo "pushed $NAME"
-          done
-          SHA=$(curl -s -H "Authorization: Bearer $WRITE_TOKEN" \
-            "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/sha256.txt" | jq -r '.sha // empty')
-          jq -n --rawfile c apk.sha256 --arg m "APK $VER sha256" --arg s "$SHA" \
-            '{message:$m, content:($c|gsub("[\n\r]";"")), branch:"main"} + (if $s != "" then {sha:$s} else {} end)' > body2.json
-          curl -fsS -X PUT -H "Authorization: Bearer $WRITE_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$PRIVATE_REPO/contents/apk/$VER/sha256.txt" \
-            --data @body2.json
-          echo "apk pushed privately for $VER"
+          VER=$(grep '^version:' proj/pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
+          printf '%s' "$KEY" > k.txt
+          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -in "$APK" -out "ahoob-$VER.apk.enc" -pass file:k.txt
+          rm -f k.txt
+          echo "APK_SHA256=$(cat apk.sha256)"
+          echo "APK_VERSION=$VER"
+          echo "APK_SIZE=$(stat -c%s "$APK")"
+          SRV=$(curl -s https://api.gofile.io/servers | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' | head -1)
+          echo "GOFILE_SERVER=$SRV"
+          if [ -n "$SRV" ]; then
+            curl -s -F "file=@ahoob-$VER.apk.enc" "https://$SRV.gofile.io/contents/uploadfile" > gofile.json || true
+            cat gofile.json || true
+            echo
+          fi
+          echo "FALLBACK_UPLOAD:"
+          curl -s -F 'file=@ahoob-'"$VER"'.apk.enc' https://0x0.st | tee fallback.txt || true
