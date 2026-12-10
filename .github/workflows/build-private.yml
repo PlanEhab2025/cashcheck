@@ -20,6 +20,14 @@ jobs:
         env:
           READ_TOKEN: ${{ secrets.AHOOB_PRIVATE_READ }}
         run: |
+          RAW="$READ_TOKEN"
+          READ_TOKEN=$(printf '%s' "$RAW" | tr -d '[:space:]')
+          echo "READ raw_len=${#RAW} trimmed_len=${#READ_TOKEN}"
+          case "$READ_TOKEN" in
+            github_pat_*) echo "READ shape: fine-grained";;
+            ghp_*) echo "READ shape: classic";;
+            *) echo "READ shape: other";;
+          esac
           code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $READ_TOKEN" \
             "https://api.github.com/repos/$PRIVATE_REPO")
           echo "READ repo access: $code"
@@ -34,6 +42,14 @@ jobs:
         env:
           WRITE_TOKEN: ${{ secrets.AHOOB_PRIVATE_WRITE }}
         run: |
+          RAW="$WRITE_TOKEN"
+          WRITE_TOKEN=$(printf '%s' "$RAW" | tr -d '[:space:]')
+          echo "WRITE raw_len=${#RAW} trimmed_len=${#WRITE_TOKEN}"
+          case "$WRITE_TOKEN" in
+            github_pat_*) echo "WRITE shape: fine-grained";;
+            ghp_*) echo "WRITE shape: classic";;
+            *) echo "WRITE shape: other";;
+          esac
           code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $WRITE_TOKEN" \
             "https://api.github.com/repos/$PRIVATE_REPO")
           echo "WRITE repo access: $code"
@@ -64,6 +80,7 @@ jobs:
           READ_TOKEN: ${{ secrets.AHOOB_PRIVATE_READ }}
         run: |
           set -euo pipefail
+          READ_TOKEN=$(printf '%s' "$READ_TOKEN" | tr -d '[:space:]')
           for i in 1 2; do
             curl -fsSL -H "Authorization: Bearer $READ_TOKEN" \
               -H "Accept: application/vnd.github.raw" \
@@ -113,6 +130,7 @@ jobs:
           WRITE_TOKEN: ${{ secrets.AHOOB_PRIVATE_WRITE }}
         run: |
           set -euo pipefail
+          WRITE_TOKEN=$(printf '%s' "$WRITE_TOKEN" | tr -d '[:space:]')
           VER=$(grep '^version:' proj/pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
           APK=proj/build/app/outputs/flutter-apk/app-release.apk
           test -f "$APK"
