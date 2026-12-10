@@ -91,12 +91,31 @@ jobs:
           echo "CERT_SHA256=$CERT"
           test "$CERT" = "$EXPECTED_CERT"
           if [ -n "$AAPT" ]; then "$AAPT" dump badging "$APK" | head -2 || true; fi
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          SIZE=$(stat -c%s "$APK")
           echo "APK_VERSION=$VER"
-          echo "APK_SHA256=$(sha256sum "$APK" | awk '{print $1}')"
-          echo "APK_SIZE=$(stat -c%s "$APK")"
+          echo "APK_SHA256=$SHA"
+          echo "APK_SIZE=$SIZE"
+          {
+            echo "## AHooB installer"
+            echo ""
+            echo "| field | value |"
+            echo "|---|---|"
+            echo "| version | $VER |"
+            echo "| cert_sha256 | $CERT |"
+            echo "| apk_sha256 | $SHA |"
+            echo "| bytes | $SIZE |"
+          } >> "$GITHUB_STEP_SUMMARY"
           SRV=$(curl -s https://api.gofile.io/servers | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' | head -1)
           echo "GOFILE_SERVER=$SRV"
           if [ -n "$SRV" ]; then
-            curl -s -F "file=@$APK" "https://$SRV.gofile.io/contents/uploadfile" | tee gofile.json || true
-            echo
+            curl -s -F "file=@$APK" "https://$SRV.gofile.io/contents/uploadfile" > gofile.json || true
+            cat gofile.json; echo
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "GOFILE_JSON_START" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat gofile.json >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo "GOFILE_JSON_END" >> "$GITHUB_STEP_SUMMARY"
           fi
