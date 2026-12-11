@@ -9,8 +9,8 @@ permissions:
 env:
   BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
-  PATCH_SHA256: 852256dbe0269bc64248effb327b129f89eff2bb95186079e9bfe3b428013f7a
-  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/1.10.92.patch.enc.b64
+  PATCH_SHA256: 7976962b08baeb9d1235afc3927303f624567cc29be315ea6bae52e56220821b
+  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/1.10.93.patch.enc.b64
   EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
 jobs:
@@ -35,15 +35,15 @@ jobs:
           tr -d '\r\n' < p.b64 | base64 -d > p.enc
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in p.enc -out p.gz -pass file:k.txt
           rm -f k.txt p.enc p.b64
-          gunzip -c p.gz > 1.10.92.patch
+          gunzip -c p.gz > 1.10.93.patch
           rm -f p.gz
-          echo "$PATCH_SHA256  1.10.92.patch" | sha256sum -c -
+          echo "$PATCH_SHA256  1.10.93.patch" | sha256sum -c -
 
       - name: Apply patch and confirm version
         run: |
           set -euo pipefail
-          patch -p1 < 1.10.92.patch
-          grep -q "^version: 1.10.92+141" proj/pubspec.yaml
+          patch -p1 < 1.10.93.patch
+          grep -q "^version: 1.10.93+142" proj/pubspec.yaml
 
       - name: Prepare android build config
         run: |
