@@ -106,10 +106,15 @@ jobs:
             echo "| apk_sha256 | $SHA |"
             echo "| bytes | $SIZE |"
           } >> "$GITHUB_STEP_SUMMARY"
+          # اسم الملف النهائي = رقم الإصدار فقط، عشان التنزيل ما يتلخبطش بين النسخ.
+          VERONLY=${VER%%+*}
+          OUT="$VERONLY.apk"
+          cp "$APK" "$OUT"
+          echo "APK_OUT_NAME=$OUT"
           SRV=$(curl -s https://api.gofile.io/servers | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' | head -1)
           echo "GOFILE_SERVER=$SRV"
           if [ -n "$SRV" ]; then
-            curl -s -F "file=@$APK" "https://$SRV.gofile.io/contents/uploadfile" > gofile.json || true
+            curl -s -F "file=@$OUT" "https://$SRV.gofile.io/contents/uploadfile" > gofile.json || true
             cat gofile.json; echo
             echo "" >> "$GITHUB_STEP_SUMMARY"
             echo "GOFILE_JSON_START" >> "$GITHUB_STEP_SUMMARY"
