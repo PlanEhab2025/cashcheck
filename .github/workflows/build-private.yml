@@ -9,8 +9,8 @@ permissions:
 env:
   BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
-  PATCH_SHA256: 31174a7969b778c41c6236b6f2736c496716a526782d5eb015a5bb035ef11cbb
-  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/1.10.172.patch.enc.b64
+  PATCH_SHA256: 723eb5b2247a68b163fc2ae073d22ad79f0f56076948835fd7fed854edc52171
+  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/1.10.173.patch.enc.b64
   EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
 jobs:
@@ -35,15 +35,15 @@ jobs:
           tr -d '\r\n' < p.b64 | base64 -d > p.enc
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in p.enc -out p.gz -pass file:k.txt
           rm -f k.txt p.enc p.b64
-          gunzip -c p.gz > 1.10.172.patch
+          gunzip -c p.gz > 1.10.173.patch
           rm -f p.gz
-          echo "$PATCH_SHA256  1.10.172.patch" | sha256sum -c -
+          echo "$PATCH_SHA256  1.10.173.patch" | sha256sum -c -
 
       - name: Apply patch and confirm version
         run: |
           set -euo pipefail
-          patch -p1 < 1.10.172.patch
-          grep -q "^version: 1.10.172+237" proj/pubspec.yaml
+          patch -p1 < 1.10.173.patch
+          grep -q "^version: 1.10.173+239" proj/pubspec.yaml
 
       - name: Prepare android build config
         run: |
@@ -79,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           cd proj
-          flutter test test/wh_cycle_test.dart test/warehouse_ui_test.dart test/reports_proof_test.dart test/att_noshift_test.dart test/audit_fixes_test.dart test/audit_code_test.dart test/audit_sources_test.dart test/audit_reports_test.dart test/audit_wh_reports_test.dart test/audit_payroll_reports_test.dart test/audit_avg_sale_test.dart
+          flutter test test/wh_cycle_test.dart test/warehouse_ui_test.dart test/reports_proof_test.dart test/att_noshift_test.dart test/audit_fixes_test.dart test/audit_code_test.dart test/audit_sources_test.dart test/audit_reports_test.dart test/audit_wh_reports_test.dart test/audit_payroll_reports_test.dart test/audit_avg_sale_test.dart test/audit_rent_test.dart test/audit_rent_ui_test.dart
 
       - name: Run targeted widget test (advance plan)
         run: |
