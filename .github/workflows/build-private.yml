@@ -9,7 +9,7 @@ permissions:
 env:
   BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
-  PATCH_SHA256: 75e667e7d236e97bde02e9c65a28ad5949259adb97d071d0b714e96c97e37775
+  PATCH_SHA256: 98d92155a8ce43048af2ff59eefafb1571a5445c47f096e9ecbac7129812b365
   PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v204.patch.enc.b64
   EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
