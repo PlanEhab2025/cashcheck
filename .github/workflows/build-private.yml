@@ -9,8 +9,8 @@ permissions:
 env:
   BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
-  PATCH_SHA256: 9a6156374558eac5cf6c4938589ad8e1236967b658c30d280b83f38713a510bc
-  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v201.patch.enc.b64
+  PATCH_SHA256: 896870cfac2d9174cd4842214bc23a6e2e5bdef3a5df2158230c8942955e05bd
+  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v202.patch.enc.b64
   EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
 jobs:
@@ -35,15 +35,15 @@ jobs:
           tr -d '\r\n' < p.b64 | base64 -d > p.enc
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in p.enc -out p.gz -pass file:k.txt
           rm -f k.txt p.enc p.b64
-          gunzip -c p.gz > 1.10.201.patch
+          gunzip -c p.gz > 1.10.202.patch
           rm -f p.gz
-          echo "$PATCH_SHA256  1.10.201.patch" | sha256sum -c -
+          echo "$PATCH_SHA256  1.10.202.patch" | sha256sum -c -
 
       - name: Apply patch and confirm version
         run: |
           set -euo pipefail
           patch -p1 < 1.10.201.patch
-          grep -q "^version: 1.10.201+287" proj/pubspec.yaml
+          grep -q "^version: 1.10.202+288" proj/pubspec.yaml
 
       - name: Prepare android build config
         run: |
@@ -79,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           cd proj
-          flutter test test/wh_cycle_test.dart test/warehouse_ui_test.dart test/reports_proof_test.dart test/att_noshift_test.dart test/audit_fixes_test.dart test/audit_code_test.dart test/audit_sources_test.dart test/audit_reports_test.dart test/audit_wh_reports_test.dart test/audit_payroll_reports_test.dart test/audit_avg_sale_test.dart test/audit_rent_test.dart test/audit_rent_ui_test.dart test/audit_fifo_test.dart test/audit_merge_test.dart test/audit_names_test.dart test/audit_merge_supplier_test.dart test/audit_debts_merge_test.dart test/spoken_pairs_test.dart test/spoken_voice_ui_test.dart test/att_date_inquiry_test.dart test/wh_branch_stock_test.dart test/wh_branch_stock_ui_test.dart test/wh_value_consistency_test.dart test/shift_settlement_test.dart test/shift_received_link_test.dart test/shift_duplicate_warn_test.dart test/shift_recalc_test.dart test/shift_order_test.dart test/world_picker_test.dart test/shift_error_vouchers_test.dart test/shift_account_posting_test.dart test/shift_totals_report_test.dart test/shift_list_income_test.dart test/supplier_payment_test.dart test/manual_account_test.dart test/shift_purchase_modes_test.dart test/font_scale_test.dart test/sticky_expense_table_test.dart test/weekly_range_test.dart test/manual_item_name_test.dart
+          flutter test test/wh_cycle_test.dart test/warehouse_ui_test.dart test/reports_proof_test.dart test/att_noshift_test.dart test/audit_fixes_test.dart test/audit_code_test.dart test/audit_sources_test.dart test/audit_reports_test.dart test/audit_wh_reports_test.dart test/audit_payroll_reports_test.dart test/audit_avg_sale_test.dart test/audit_rent_test.dart test/audit_rent_ui_test.dart test/audit_fifo_test.dart test/audit_merge_test.dart test/audit_names_test.dart test/audit_merge_supplier_test.dart test/audit_debts_merge_test.dart test/spoken_pairs_test.dart test/spoken_voice_ui_test.dart test/att_date_inquiry_test.dart test/wh_branch_stock_test.dart test/wh_branch_stock_ui_test.dart test/wh_value_consistency_test.dart test/shift_settlement_test.dart test/shift_received_link_test.dart test/shift_duplicate_warn_test.dart test/shift_recalc_test.dart test/shift_order_test.dart test/world_picker_test.dart test/shift_error_vouchers_test.dart test/shift_account_posting_test.dart test/shift_totals_report_test.dart test/shift_list_income_test.dart test/supplier_payment_test.dart test/manual_account_test.dart test/shift_purchase_modes_test.dart test/font_scale_test.dart test/sticky_expense_table_test.dart test/weekly_range_test.dart test/manual_item_name_test.dart test/report_cash_treatment_test.dart test/owner_sync_disabled_test.dart
 
       - name: Run targeted widget test (advance plan)
         run: |
@@ -87,6 +87,18 @@ jobs:
           cd proj
           flutter test test/zz_advplan_fix_test.dart 2>&1 | tail -40
           echo "TEST_EXIT=${PIPESTATUS[0]}"
+
+      - name: Confirm no legacy owner credential ships in the APK
+        run: |
+          set -euo pipefail
+          APK=proj/build/app/outputs/flutter-apk/app-release.apk
+          if LC_ALL=C grep -a -q 'ccs_sync_[A-Za-z0-9_-]\{12,\}' "$APK"; then
+            echo "LEGACY_CREDENTIAL_FOUND=1"
+            exit 1
+          fi
+          echo "LEGACY_CREDENTIAL_FOUND=0"
+          echo "LABEL_DEDUCT_HITS=$(LC_ALL=C grep -a -c 'خصم من صافي نقدية المحل' "$APK" || true)"
+          echo "LABEL_MANUAL_HITS=$(LC_ALL=C grep -a -c 'بند يدوي' "$APK" || true)"
 
       - name: Verify signature and version, then upload the installer
         env:
