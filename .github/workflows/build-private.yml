@@ -42,7 +42,7 @@ jobs:
       - name: Apply patch and confirm version
         run: |
           set -euo pipefail
-          patch -p1 < 1.10.201.patch
+          patch -p1 < 1.10.202.patch
           grep -q "^version: 1.10.202+288" proj/pubspec.yaml
 
       - name: Prepare android build config
