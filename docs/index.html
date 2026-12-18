@@ -42,6 +42,8 @@
   tr.total td { font-weight: 700; }
   .notes { background: #fff8e1; border-radius: 10px; padding: 10px 14px; font-size: 13px; color: #5d4a00; }
   .notes div { margin: 4px 0; }
+  /* سطر إجمالي الإيراد: تظليل خفيف واضح مش غامق */
+  .item-row.hl { background: #e8f1f8; border-radius: 8px; padding: 7px 8px; font-weight: 700; color: #12324a; }
 </style>
 </head>
 <body>
@@ -189,7 +191,7 @@ function render(p) {
     }
     if (+p.own > 0.005) rows2.push(['مصاريف دفعها المالك من جيبه', +p.own]);
     if (rows2.length) {
-      html += '<h2>تفصيل المصروفات</h2>';
+      html += '<h2>المصاريف</h2>';
       for (const r2 of rows2) {
         expTotal += r2[1];
         html += '<div class="item-row"><span>' + r2[0] + '</span><span class="num">' + money(r2[1]) + '</span></div>';
@@ -198,7 +200,7 @@ function render(p) {
     html += '</div>';
     const dedSum = p.ded ? Object.keys(p.ded).reduce((a, k) => a + (+p.ded[k] || 0), 0) : 0;
     const netCash = tot[2] - (+p.pe || 0) - dedSum - (+p.cb || 0);
-    html += '<div class="card"><div class="item-row"><span>صافي النقدية</span><span class="num">' + money(netCash) + '</span></div><div class="item-row"><span>إجمالي الإيراد</span><span class="num">' + money(tot[2]) + '</span></div></div>';
+    html += '<div class="card"><div class="item-row"><span>صافي النقدية</span><span class="num">' + money(netCash) + '</span></div><div class="item-row hl"><span>إجمالي الإيراد</span><span class="num">' + money(tot[2]) + '</span></div></div>';
   }
   html += '<div class="footer">تقرير صادر من تطبيق محاسب ايهاب</div>';
   root.innerHTML = html;
