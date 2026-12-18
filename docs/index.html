@@ -194,7 +194,6 @@ function render(p) {
         expTotal += r2[1];
         html += '<div class="item-row"><span>' + r2[0] + '</span><span class="num">' + money(r2[1]) + '</span></div>';
       }
-      html += '<div class="item-row" style="font-weight:700;border-top:2px solid #0f4c81"><span>إجمالي المصاريف</span><span class="num">' + money(expTotal) + '</span></div>';
     }
     html += '</div>';
     const dedSum = p.ded ? Object.keys(p.ded).reduce((a, k) => a + (+p.ded[k] || 0), 0) : 0;
