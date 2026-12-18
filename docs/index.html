@@ -176,17 +176,26 @@ function render(p) {
     for (const r of days) {
       html += '<tr><td>' + arDate(r[0]) + '</td><td>' + dayName(r[0]) + '</td><td class="num">' + money(r[1]) + '</td><td class="num">' + money(r[2]) + '</td><td class="num">' + money(r[3]) + '</td></tr>';
     }
-    html += '<tr class="grand"><td>الإجمالي العام</td><td></td><td class="num">' + money(tot[0]) + '</td><td class="num">' + money(tot[1]) + '</td><td class="num">' + money(tot[2]) + '</td></tr></table></div>';
-    html += '<div class="card"><h2>تفصيل المصروفات</h2>';
-    if (p.pe) html += '<div class="item-row"><span>مصاريف الورديات</span><span class="num">' + money(p.pe) + '</span></div>';
-    if (p.pay) for (const y of p.pay) {
-      html += '<div class="item-row"><span>' + arDate(y[0]) + ' · ' + esc(y[1]) + '</span><span class="num">' + money(y[2]) + '</span></div>';
-    }
+    html += '<tr class="grand"><td>الإجمالي العام</td><td class="num">' + money(tot[0]) + '</td><td class="num">' + money(tot[1]) + '</td><td class="num">' + money(tot[2]) + '</td></tr></table></div>';
+    // بنود المصاريف ملزوقة تحت الجدول مباشرة، والبند اللي قيمته صفر ما يظهرش.
+    let expTotal = 0;
+    const rows2 = [];
+    if (+p.pe > 0.005) rows2.push(['مصاريف الورديات', +p.pe]);
+    if (p.pay) for (const y of p.pay) if (Math.abs(+y[2] || 0) > 0.005) rows2.push([arDate(y[0]) + ' · ' + esc(y[1]), +y[2]]);
     if (p.man) for (const m of p.man) {
+      if (Math.abs(+m[2] || 0) <= 0.005) continue;
       const label = m[1] + (m[3] ? ' - ' + m[3] : '');
-      html += '<div class="item-row"><span>' + esc(label) + '</span><span class="num">' + money(m[2]) + '</span></div>';
+      rows2.push([esc(label), +m[2]]);
     }
-    if (p.own) html += '<div class="item-row"><span>مصاريف دفعها المالك من جيبه</span><span class="num">' + money(p.own) + '</span></div>';
+    if (+p.own > 0.005) rows2.push(['مصاريف دفعها المالك من جيبه', +p.own]);
+    if (rows2.length) {
+      html += '<h2>تفصيل المصروفات</h2>';
+      for (const r2 of rows2) {
+        expTotal += r2[1];
+        html += '<div class="item-row"><span>' + r2[0] + '</span><span class="num">' + money(r2[1]) + '</span></div>';
+      }
+      html += '<div class="item-row" style="font-weight:700;border-top:2px solid #0f4c81"><span>إجمالي المصاريف</span><span class="num">' + money(expTotal) + '</span></div>';
+    }
     html += '</div>';
     const dedSum = p.ded ? Object.keys(p.ded).reduce((a, k) => a + (+p.ded[k] || 0), 0) : 0;
     const netCash = tot[2] - (+p.pe || 0) - dedSum - (+p.cb || 0);
