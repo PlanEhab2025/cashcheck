@@ -9,8 +9,8 @@ permissions:
 env:
   BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
-  PATCH_SHA256: 01bd188ac29c32424802e0c9119470e82d7a36a3a078bae265566380ad40e34e
-  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v231c.patch.enc.b64
+  PATCH_SHA256: be4ce8b7a769183363301010013db1a76ea5b75178f2ad7b0a347af47853f0b1
+  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v232c.patch.enc.b64
   EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
 jobs:
@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           patch -p1 < 1.10.221.patch
-          grep -q "^version: 1.10.231+317" proj/pubspec.yaml
+          grep -q "^version: 1.10.232+318" proj/pubspec.yaml
 
       - name: Prepare android build config
         run: |
