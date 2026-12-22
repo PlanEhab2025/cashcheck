@@ -1,31 +1,26 @@
-STATUS (6:43 PM, 22 Dec)
+=== 1.10.251 IS READY (run 51112328792 green, with the new tests running inside CI) ===
 
-1) CAUSE OF THE DOUBLED ADVANCE (proven with a test, not a code reading)
-The advance is written to two stores and both are summed in the worker balance:
- - payroll map daftar_advances (payroll report reads this), and
- - the AdvancesService ledger (feeds the shift and the allocation screen).
-The write path that creates both: payroll_module.dart:3849-3890 writes the amount into
-widget.app.advances and, when a shift is selected, calls onSaveAdvanceShifts ->
-main.dart:7943 _saveAdvanceShifts, which creates an AdvanceRecord with the same amount.
-Then main.dart:10172-10197 computes paid = adv (map) + big + regAdv (ledger): 100 + 100 = 200.
-Proof: a test with 100 in both places printed smallAdv=100 paid=200 before the fix, paid=100 after.
-Fix: records created by that path get a 'map-' id and are excluded, and the balance also skips any
-ledger record whose (date, worker) already has an equal-or-larger amount in the payroll map, which
-repairs the duplicates that already exist without touching any data.
+1.10.251 جاهز — والبناء نفسه أخضر بالاختبارات الجديدة:
+run 51112328792 (build-private.yml) نجح. الاختبارين الجداد اشتغلوا جوه الـworkflow وعدّوا:
+shift_form_dropdown_test (القايمة بتفتح بالأسماء والأرقام) وregression_document_cycle_test (سلفة 100 = 100، سلسلة الدرج، حذف وردية من الإجماليات).
 
-2) BUILD 1.10.251 IN PROGRESS (supersedes 1.10.250)
-GitHub run 51112328792. It contains both known defects: the empty cashier/shift-number lists and the
-doubled advance. The workflow now runs the regression tests itself (test/shift_form_dropdown_test.dart,
-test/regression_document_cycle_test.dart), so a red test fails the build.
-1.10.250 (https://gofile.io/d/laEQzfkm) should NOT be sent; it has the list fix only.
+الرابط: https://gofile.io/d/BqwQGfRc
+الحجم 26498629 بايت — versionCode 337 — versionName 1.10.251
+sha256: 93946785496d6764de362297f05f4e4537a6fde6f538c61b6ed5d8e1fb559fd1
+شهادة التوقيع: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
-3) REGRESSION TESTS ADDED
- - shift form: tapping the cashier field opens the list with the three names; tapping the shift-number
-   field opens 1,2,3; driven from local data so it holds even if the server pull fails.
- - one 100 advance shows 100 in the balance (map + mirror ledger records), totals equal the row sum.
- - drawer chain: the handed amount of one shift equals the received amount of the next, result figure.
- - deleting a shift removes it from the report totals.
+رد على سؤالك عن الكتابة المزدوجة، من الكود:
+1) الـhandler مش متوصل مرتين: زرار الحفظ واحد (payroll_module.dart:3831-3840) بينده review() مرة واحدة.
+2) أيوه ده بالظبط اللي بيحصل: الحفظ بيكتب المبلغ في خريطة سلف المرتبات widget.app.advances (payroll_module.dart:3852-3866)، ولو فيه وردية مختارة بيبعت نفس المبالغ لـonSaveAdvanceShifts → main.dart:7943 (_saveAdvanceShifts) اللي بيعمل سجل في سجل سلف العمال بنفس المبلغ (main.dart:7952-7970). وبعدين المستحقات بتجمع الاتنين: paid = adv (الخريطة) + big + regAdv (السجل) في main.dart:10172-10197 → 100+100=200.
+3) السحب من السيرفر فيه منع تكرار بالـid: خريطة cc_staff_adv_applied بتخزن كل id اتطبق، والسحب التاني لنفس الـid بنفس اليوم والعامل والمبلغ بيتخطى (staff_link.dart:756-775). فالتكرار مش من السحب — هو من السجلين المحليين.
+الإصلاح: سجلات المسار ده بقت بمعرّف «map-» ومستبعدة من الحساب، وكمان المستحقات بتستبعد أي سجل في سجل السلف لو فيه سلفة في خريطة المرتبات بنفس اليوم والعامل بنفس المبلغ أو أكتر — ده بيصلح الصفوف المكررة الموجودة عند إيهاب من غير ما نلمس بيانات.
+لو إيهاب سجل 10 هيشوف السلفة مرة واحدة في رصيد العامل. (الصفوف في شاشة سجل السلف هتفضل موجودة كسجل عرض، بس مش هتتخصم تاني.)
 
-4) OUTBOUND MESSAGING IS STILL BROKEN
-Every agent_message send to the parent agent fails with "object not found" since yesterday 5:06 PM
-while inbound messages arrive. This file and the Actions run summaries are the only channels back.
+مفيش أي تعديل على مسار السلف على السيرفر، ولا على رفع العمال.
+
+
+--- channel note ---
+agent_message send to the parent agent still fails ("object not found") since yesterday 5:06 PM while
+inbound messages arrive, so this file and the Actions run summaries are the only channels back.
+Screenshots of the two lists open: /downloads/shot_cashier_list.png and /downloads/shot_number_list.png
+(test renders of the real screen, not a physical device).
