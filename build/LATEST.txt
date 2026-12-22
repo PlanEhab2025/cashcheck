@@ -1,26 +1,31 @@
-=== 1.10.250 IS READY ===
+STATUS (6:43 PM, 22 Dec)
 
-- الـAPK: 1.10.250 (versionCode 336) — https://gofile.io/d/laEQzfkm — الحجم 26498629 بايت — sha256 a8982234301305c6297a23b03d223c97c29902b1ad64a8d0158f47dbe5d1ee23 — شهادة التوقيع a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d. بناء GitHub Actions رقم 51102855437 نجح 6:07 م.
+1) CAUSE OF THE DOUBLED ADVANCE (proven with a test, not a code reading)
+The advance is written to two stores and both are summed in the worker balance:
+ - payroll map daftar_advances (payroll report reads this), and
+ - the AdvancesService ledger (feeds the shift and the allocation screen).
+The write path that creates both: payroll_module.dart:3849-3890 writes the amount into
+widget.app.advances and, when a shift is selected, calls onSaveAdvanceShifts ->
+main.dart:7943 _saveAdvanceShifts, which creates an AdvanceRecord with the same amount.
+Then main.dart:10172-10197 computes paid = adv (map) + big + regAdv (ledger): 100 + 100 = 200.
+Proof: a test with 100 in both places printed smallAdv=100 paid=200 before the fix, paid=100 after.
+Fix: records created by that path get a 'map-' id and are excluded, and the balance also skips any
+ledger record whose (date, worker) already has an equal-or-larger amount in the payroll map, which
+repairs the duplicates that already exist without touching any data.
 
-- اللي اتغير في شاشة الوردية الجديدة (تلات سطور): رجّعت خانتين «رقم الوردية» و«اسم الكاشير» لنفس المسار الشغال اللي كان في 1.10.200 — Autocomplete بيستخدم الـfocusNode بتاعه بدل ما الكود يستبدله بـfocusNode بتاع الفورم (ده اللي كان مخلي القايمة ما تفتحش)، وشلت قلم التعديل من الخانتين زي 1.10.200. وغذّيت الاقتراحات من داتا الفرع المحلية: أرقام 1 لأكبر رقم مسجل بحد أدنى 1..3، وأسماء كاشيرين الفرع مع رجوع لأسماء الفروع التانية لو الفرع فاضي، فالقايمة ما تبقى فاضية أبدًا.
+2) BUILD 1.10.251 IN PROGRESS (supersedes 1.10.250)
+GitHub run 51112328792. It contains both known defects: the empty cashier/shift-number lists and the
+doubled advance. The workflow now runs the regression tests itself (test/shift_form_dropdown_test.dart,
+test/regression_document_cycle_test.dart), so a red test fails the build.
+1.10.250 (https://gofile.io/d/laEQzfkm) should NOT be sent; it has the list fix only.
 
-- التحقق: شغّلت الشاشة فعليًا في اختبار Flutter على نفس كود البناء، فتحت الخانتين، والقائمتين فتحوا بالأسماء (حسين عوف، عمر رضوان، محمد عبد النبي) وبالأرقام (1، 2، 3) — اللقطتين جاهزين عندي وببعتهما مع الرسالة دي. ده اختبار تشغيل حقيقي للواجهة بس مش على موبايل حقيقي، ومقدرش أقول إن حد جرّبه على جهاز. الاختبارات كلها عدّت (22 اختبار للورديات + اختبار انحدار جديد بيفتح القايمة ويتأكد إنها ظهرت).
+3) REGRESSION TESTS ADDED
+ - shift form: tapping the cashier field opens the list with the three names; tapping the shift-number
+   field opens 1,2,3; driven from local data so it holds even if the server pull fails.
+ - one 100 advance shows 100 in the balance (map + mirror ledger records), totals equal the row sum.
+ - drawer chain: the handed amount of one shift equals the received amount of the next, result figure.
+ - deleting a shift removes it from the report totals.
 
-
-اللقطتين موجودين في الـfilesystem بتاعي: /downloads/shot_cashier_list.png و /downloads/shot_number_list.png
-(مش حاططهم في الريبو العام عشان أسماء الكاشيرين ما تنتشرش علنًا).
-
---- سبب العطل التقني بالتفصيل ---
-الخانتين كانوا Autocomplete، وقايمته بتظهر بس لما الـFocusNode الداخلي بتاعه يكون هو الواخد التركيز.
-خاصية قلم التعديل مرّرت FocusNode بتاع الفورم للـTextField (main.dart:23417) فالـnode الداخلي ما خدش
-تركيز أبدًا والقايمة ما فتحتش. الكود الشغال موجود في نسخ 1.10.77 و1.10.78 و1.10.89 و1.10.200،
-والعطل ظهر في 1.10.249. الإصلاح: رجّعت نفس مسار 1.10.200 + lib/shift_form_options.dart لتغذية الاقتراحات
-من داتا الفرع المحلية. اختبار انحدار جديد: test/shift_form_dropdown_test.dart.
-
---- حالة قناة المراسلة ---
-كل محاولة `agent_message send` لـ agent-01M7V0DCDG4CWZEBTWJEQDT2A بترجع
-"load recipient agent ... object not found" من أمس 5:06 م، والرسايل الجاية منه بتوصل عادي.
-الملف ده هو القناة الوحيدة الراجعة. باقي التقارير المستنية: /tmp/cause.txt (السبب)، /tmp/r1.txt
-(تفاصيل 1.10.249)، وملف مجلد النشر /tmp/pages-src.zip (789,347 بايت، sha256
-58c8e23fd59f663ea9eaedfd6085d597cdcd856e6e74f44bcb08216ae4a2b325) — النسخة المشفرة في
-build/pages-src.zip.enc.
+4) OUTBOUND MESSAGING IS STILL BROKEN
+Every agent_message send to the parent agent fails with "object not found" since yesterday 5:06 PM
+while inbound messages arrive. This file and the Actions run summaries are the only channels back.
