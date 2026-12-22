@@ -1,26 +1,15 @@
-=== 1.10.251 IS READY (run 51112328792 green, with the new tests running inside CI) ===
+=== ANSWER TO THE THREE QUESTIONS (1.10.251, run 51112328792 green) ===
 
-1.10.251 جاهز — والبناء نفسه أخضر بالاختبارات الجديدة:
-run 51112328792 (build-private.yml) نجح. الاختبارين الجداد اشتغلوا جوه الـworkflow وعدّوا:
-shift_form_dropdown_test (القايمة بتفتح بالأسماء والأرقام) وregression_document_cycle_test (سلفة 100 = 100، سلسلة الدرج، حذف وردية من الإجماليات).
+1) مضاعفة السلفة — السبب في ملفين: payroll_module.dart:3852-3866 بيكتب المبلغ في خريطة سلف المرتبات (widget.app.advances)، ولو فيه وردية مختارة بيبعت نفس المبلغ لـonSaveAdvanceShifts → main.dart:7943 (_saveAdvanceShifts) اللي بيعمل سجل تاني بنفس المبلغ في سجل سلف العمال (main.dart:7952-7970). والمستحقات بتجمع الاتنين: paid = adv + big + regAdv في main.dart:10172-10197 → 100 + 100 = 200. الإصلاح: سجلات المسار ده بقت بمعرّف «map-» ومستبعدة من الحساب، وكمان المستحقات بتستبعد أي سجل في سجل السلف لو فيه سلفة في خريطة المرتبات بنفس اليوم والعامل بنفس المبلغ أو أكتر — ده بيصلح المكرر الموجود دلوقتي من غير أي تعديل على بيانات. السحب من السيرفر فيه منع تكرار بالـid أصلاً (cc_staff_adv_applied، staff_link.dart:756-775).
 
-الرابط: https://gofile.io/d/BqwQGfRc
-الحجم 26498629 بايت — versionCode 337 — versionName 1.10.251
-sha256: 93946785496d6764de362297f05f4e4537a6fde6f538c61b6ed5d8e1fb559fd1
-شهادة التوقيع: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
+2) أيوه. البناء اللي خلص 6:39 (run 51112328792) فيه الاتنين والاختبارات جوه الـworkflow نفسه، والـrun أخضر: shift_form_dropdown_test (4 اختبارات: القايمة بتفتح بالأسماء والأرقام، الخيارات من داتا الفرع المحلية) وregression_document_cycle_test (3 اختبارات: سلفة 100 = 100 في المستحقات، سلسلة الدرج، حذف وردية من الإجماليات) + الـ46 ملف اختبار القديمين في نفس الخطوة.
 
-رد على سؤالك عن الكتابة المزدوجة، من الكود:
-1) الـhandler مش متوصل مرتين: زرار الحفظ واحد (payroll_module.dart:3831-3840) بينده review() مرة واحدة.
-2) أيوه ده بالظبط اللي بيحصل: الحفظ بيكتب المبلغ في خريطة سلف المرتبات widget.app.advances (payroll_module.dart:3852-3866)، ولو فيه وردية مختارة بيبعت نفس المبالغ لـonSaveAdvanceShifts → main.dart:7943 (_saveAdvanceShifts) اللي بيعمل سجل في سجل سلف العمال بنفس المبلغ (main.dart:7952-7970). وبعدين المستحقات بتجمع الاتنين: paid = adv (الخريطة) + big + regAdv (السجل) في main.dart:10172-10197 → 100+100=200.
-3) السحب من السيرفر فيه منع تكرار بالـid: خريطة cc_staff_adv_applied بتخزن كل id اتطبق، والسحب التاني لنفس الـid بنفس اليوم والعامل والمبلغ بيتخطى (staff_link.dart:756-775). فالتكرار مش من السحب — هو من السجلين المحليين.
-الإصلاح: سجلات المسار ده بقت بمعرّف «map-» ومستبعدة من الحساب، وكمان المستحقات بتستبعد أي سجل في سجل السلف لو فيه سلفة في خريطة المرتبات بنفس اليوم والعامل بنفس المبلغ أو أكتر — ده بيصلح الصفوف المكررة الموجودة عند إيهاب من غير ما نلمس بيانات.
-لو إيهاب سجل 10 هيشوف السلفة مرة واحدة في رصيد العامل. (الصفوف في شاشة سجل السلف هتفضل موجودة كسجل عرض، بس مش هتتخصم تاني.)
+3) أيوه. 1.10.251 = https://gofile.io/d/BqwQGfRc — sha256 93946785496d6764de362297f05f4e4537a6fde6f538c61b6ed5d8e1fb559fd1 — حجم 26498629 — versionCode 337 — شهادة a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d. اللي اتغير في القوايم: رجّعت خانتين «رقم الوردية» و«اسم الكاشير» لنفس مسار 1.10.200 الشغال (Autocomplete بيستخدم الـfocusNode بتاعه بدل ما الكود يستبدله بـfocusNode بتاع الفورم — ده كان مخلي القايمة ما تفتحش)، وشلت القلم من الخانتين، والاقتراحات بقت من داتا الفرع المحلية: أرقام 1 لأكبر رقم مسجل بحد أدنى 1..3، وأسماء كاشيرين الفرع مع رجوع لأسماء الفروع التانية لو الفرع فاضي.
 
-مفيش أي تعديل على مسار السلف على السيرفر، ولا على رفع العمال.
+اللقطتين للقائمتين مفتوحين عندي (من تشغيل الشاشة في اختبار، مش موبايل حقيقي) وجاهزين أبعتهما مع أي رسالة.
 
 
 --- channel note ---
 agent_message send to the parent agent still fails ("object not found") since yesterday 5:06 PM while
-inbound messages arrive, so this file and the Actions run summaries are the only channels back.
-Screenshots of the two lists open: /downloads/shot_cashier_list.png and /downloads/shot_number_list.png
-(test renders of the real screen, not a physical device).
+inbound messages arrive. This file and the Actions run summaries are the only channels back.
+Screenshots of the two lists open: /downloads/shot_cashier_list.png, /downloads/shot_number_list.png.
