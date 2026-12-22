@@ -9,8 +9,8 @@ permissions:
 env:
   BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
-  PATCH_SHA256: 16ecba6f47116c4fdce7a98c4e3501fd70d82307400a87e653ad1c09d66a7881
-  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v250d.patch.enc.b64
+  PATCH_SHA256: 07665de410c051883cc3a2a6d97593e58d4487b9031abba0650e51180532a002
+  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v251c.patch.enc.b64
   EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
 jobs:
@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           patch -p1 < 1.10.221.patch
-          grep -q "^version: 1.10.250+336" proj/pubspec.yaml
+          grep -q "^version: 1.10.251+337" proj/pubspec.yaml
 
       - name: Prepare android build config
         run: |
@@ -79,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           cd proj
-          flutter test test/wh_cycle_test.dart test/warehouse_ui_test.dart test/reports_proof_test.dart test/att_noshift_test.dart test/audit_fixes_test.dart test/audit_code_test.dart test/audit_sources_test.dart test/audit_reports_test.dart test/audit_wh_reports_test.dart test/audit_payroll_reports_test.dart test/audit_avg_sale_test.dart test/audit_rent_test.dart test/audit_rent_ui_test.dart test/audit_fifo_test.dart test/audit_merge_test.dart test/audit_names_test.dart test/audit_merge_supplier_test.dart test/audit_debts_merge_test.dart test/spoken_pairs_test.dart test/spoken_voice_ui_test.dart test/att_date_inquiry_test.dart test/wh_branch_stock_test.dart test/wh_branch_stock_ui_test.dart test/wh_value_consistency_test.dart test/shift_settlement_test.dart test/shift_received_link_test.dart test/shift_duplicate_warn_test.dart test/shift_recalc_test.dart test/shift_order_test.dart test/world_picker_test.dart test/shift_error_vouchers_test.dart test/shift_account_posting_test.dart test/shift_totals_report_test.dart test/shift_list_income_test.dart test/supplier_payment_test.dart test/manual_account_test.dart test/shift_purchase_modes_test.dart test/font_scale_test.dart test/sticky_expense_table_test.dart test/weekly_range_test.dart test/manual_item_name_test.dart test/report_cash_treatment_test.dart test/owner_sync_disabled_test.dart test/smart_alerts_test.dart test/rename_cashier_test.dart test/staff_pull_tick_test.dart
+          flutter test test/wh_cycle_test.dart test/warehouse_ui_test.dart test/reports_proof_test.dart test/att_noshift_test.dart test/audit_fixes_test.dart test/audit_code_test.dart test/audit_sources_test.dart test/audit_reports_test.dart test/audit_wh_reports_test.dart test/audit_payroll_reports_test.dart test/audit_avg_sale_test.dart test/audit_rent_test.dart test/audit_rent_ui_test.dart test/audit_fifo_test.dart test/audit_merge_test.dart test/audit_names_test.dart test/audit_merge_supplier_test.dart test/audit_debts_merge_test.dart test/spoken_pairs_test.dart test/spoken_voice_ui_test.dart test/att_date_inquiry_test.dart test/wh_branch_stock_test.dart test/wh_branch_stock_ui_test.dart test/wh_value_consistency_test.dart test/shift_settlement_test.dart test/shift_received_link_test.dart test/shift_duplicate_warn_test.dart test/shift_recalc_test.dart test/shift_order_test.dart test/world_picker_test.dart test/shift_error_vouchers_test.dart test/shift_account_posting_test.dart test/shift_totals_report_test.dart test/shift_list_income_test.dart test/supplier_payment_test.dart test/manual_account_test.dart test/shift_purchase_modes_test.dart test/font_scale_test.dart test/sticky_expense_table_test.dart test/weekly_range_test.dart test/manual_item_name_test.dart test/report_cash_treatment_test.dart test/owner_sync_disabled_test.dart test/smart_alerts_test.dart test/rename_cashier_test.dart test/staff_pull_tick_test.dart test/shift_form_dropdown_test.dart test/regression_document_cycle_test.dart
 
       - name: Run targeted widget test (advance plan)
         run: |
