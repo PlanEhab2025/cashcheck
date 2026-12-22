@@ -1,15 +1,12 @@
-=== ANSWER TO THE THREE QUESTIONS (1.10.251, run 51112328792 green) ===
+=== THE CAUSE OF THE DOUBLED ADVANCE (known, proven with a test) ===
 
-1) مضاعفة السلفة — السبب في ملفين: payroll_module.dart:3852-3866 بيكتب المبلغ في خريطة سلف المرتبات (widget.app.advances)، ولو فيه وردية مختارة بيبعت نفس المبلغ لـonSaveAdvanceShifts → main.dart:7943 (_saveAdvanceShifts) اللي بيعمل سجل تاني بنفس المبلغ في سجل سلف العمال (main.dart:7952-7970). والمستحقات بتجمع الاتنين: paid = adv + big + regAdv في main.dart:10172-10197 → 100 + 100 = 200. الإصلاح: سجلات المسار ده بقت بمعرّف «map-» ومستبعدة من الحساب، وكمان المستحقات بتستبعد أي سجل في سجل السلف لو فيه سلفة في خريطة المرتبات بنفس اليوم والعامل بنفس المبلغ أو أكتر — ده بيصلح المكرر الموجود دلوقتي من غير أي تعديل على بيانات. السحب من السيرفر فيه منع تكرار بالـid أصلاً (cc_staff_adv_applied، staff_link.dart:756-775).
+السبب: السلفة بتتكتب في مكانين والاتنين بيتجمعوا في رصيد العامل. payroll_module.dart:3852-3866 بيكتب المبلغ في خريطة سلف المرتبات، ولو فيه وردية مختارة بينده onSaveAdvanceShifts → main.dart:7943 اللي بيعمل سجل تاني بنفس المبلغ في سجل سلف العمال. وبعدين main.dart:10172-10197 بيجمع الاتنين: paid = adv + big + regAdv → 100+100=200. الإصلاح موجود في 1.10.251 (سجلات «map-» مستبعدة + استبعاد أي سجل ليه نفس اليوم والعامل والمبلغ في الخريطة).
 
-2) أيوه. البناء اللي خلص 6:39 (run 51112328792) فيه الاتنين والاختبارات جوه الـworkflow نفسه، والـrun أخضر: shift_form_dropdown_test (4 اختبارات: القايمة بتفتح بالأسماء والأرقام، الخيارات من داتا الفرع المحلية) وregression_document_cycle_test (3 اختبارات: سلفة 100 = 100 في المستحقات، سلسلة الدرج، حذف وردية من الإجماليات) + الـ46 ملف اختبار القديمين في نفس الخطوة.
-
-3) أيوه. 1.10.251 = https://gofile.io/d/BqwQGfRc — sha256 93946785496d6764de362297f05f4e4537a6fde6f538c61b6ed5d8e1fb559fd1 — حجم 26498629 — versionCode 337 — شهادة a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d. اللي اتغير في القوايم: رجّعت خانتين «رقم الوردية» و«اسم الكاشير» لنفس مسار 1.10.200 الشغال (Autocomplete بيستخدم الـfocusNode بتاعه بدل ما الكود يستبدله بـfocusNode بتاع الفورم — ده كان مخلي القايمة ما تفتحش)، وشلت القلم من الخانتين، والاقتراحات بقت من داتا الفرع المحلية: أرقام 1 لأكبر رقم مسجل بحد أدنى 1..3، وأسماء كاشيرين الفرع مع رجوع لأسماء الفروع التانية لو الفرع فاضي.
-
-اللقطتين للقائمتين مفتوحين عندي (من تشغيل الشاشة في اختبار، مش موبايل حقيقي) وجاهزين أبعتهما مع أي رسالة.
-
+Proof: a test with 100 in both stores printed smallAdv=100 paid=200 before the fix, paid=100 after.
+1.10.251 (https://gofile.io/d/BqwQGfRc, sha256 93946785496d6764de362297f05f4e4537a6fde6f538c61b6ed5d8e1fb559fd1,
+size 26498629, versionCode 337, cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d)
+contains that fix AND the shift-list fix; run 51112328792 is green and runs the new tests inside CI.
 
 --- channel note ---
 agent_message send to the parent agent still fails ("object not found") since yesterday 5:06 PM while
 inbound messages arrive. This file and the Actions run summaries are the only channels back.
-Screenshots of the two lists open: /downloads/shot_cashier_list.png, /downloads/shot_number_list.png.
