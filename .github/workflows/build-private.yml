@@ -144,13 +144,10 @@ jobs:
           echo "GOFILE_SERVER=$SRV"
           if [ -n "$SRV" ]; then
             curl -s -F "file=@$OUT" "https://$SRV.gofile.io/contents/uploadfile" > gofile.json || true
-            cat gofile.json; echo
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "GOFILE_JSON_START" >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            cat gofile.json >> "$GITHUB_STEP_SUMMARY"
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
-            echo "GOFILE_JSON_END" >> "$GITHUB_STEP_SUMMARY"
+            # ممنوع نطبع رد التخزين كامل: فيه توكن. بناخد لينك التنزيل بس.
+            LINK=$(sed -n 's/.*"downloadPage":"\([^"]*\)".*/\1/p' gofile.json | head -1)
+            rm -f gofile.json
+            echo "DOWNLOAD_LINK=$LINK"
+            echo "downloadPage=$LINK" >> "$GITHUB_STEP_SUMMARY"
           fi
 
