@@ -1,0 +1,7 @@
+AHooB / CashCheck - latest build
+version: 1.10.249+335
+url: https://gofile.io/d/WGAtSXKx
+sha256: 9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99
+size: 26498629
+cert_sha256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
+notes: payroll worker list upload (event-driven, no periodic sync) + advances pull/ack with upsert by advance id
