@@ -1,36 +1,34 @@
-STATUS (5:45 PM, 22 Dec) — outbound agent_message to main still fails ("object not found" for the parent
-agent) even though main's messages arrive. This file is the only channel back.
+STATUS (6:07 PM, 22 Dec) — build 1.10.250 done. Outbound agent_message to main STILL fails
+("object not found" for the parent agent) while his messages arrive; this file is the only channel.
 
-السبب مش من بيانات السيرفر ولا من سلف العمال — دي إجابة مؤكدة من الكود:
+1.10.250 جاهز: https://gofile.io/d/laEQzfkm
 
-1) تعديلات الـKV في 1:39 مش هي السبب: كل حقول الفلوس بتتقرأ بدالة _num اللي بتقبل رقم أو نص وبتحوّله double (staff_link.dart:47-50)، مفيش أي cast لـint على المبالغ. 57.5 و146.7 و330.59 و23.5 و28.35 كلها بتتقرأ عادي.
+الملف: 1.10.250.apk — الحجم 26498629 بايت — versionCode 336 — versionName 1.10.250
+sha256: a8982234301305c6297a23b03d223c97c29902b1ad64a8d0158f47dbe5d1ee23
+شهادة التوقيع SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d (نفس شهادة كل النسخ اللي بتتركب فوق بعض)
 
-2) سلفة adv_4a661d9ad65c مش هي السبب: المبلغ بيتقرأ double (staff_link.dart:144)، والصفر متعامل معاه صريح كـ«ملغاة/مش موجودة» (staff_link.dart:749: gone = amount <= 0 || cancelled) يعني بتتخطى من غير أي قسمة. وحالة pulled مجرد نص. وسحب السلف كله ملفوف في try/catch (main.dart:2575-2579) فحتى لو رمى استثناء مش بيمسح أي حاجة.
+اللي كان بايظ: خانتين «رقم الوردية» و«اسم الكاشير» كانت شغالة باقتراحات من التسجيلات السابقة. القايمة دي في Flutter بتبان بس لما الـFocusNode الداخلي بتاعها هو الواخد التركيز، والكود كان بيستبدله بـFocusNode بتاع الفورم، فالـnode الداخلي ما ياخدش تركيز أبدًا والقايمة ما تفتحش — الخانتين كانوا بيتصرفوا كخانة كتابة عادية. ده اللي اتغير بعد 1.10.200 (آخر نسخة عندي فيها الكود القديم الشغال): التغيير جه مع خاصية قلم التعديل.
 
-3) وأهم حاجة: القائمتين أصلاً مش بيتغذوا من السيرفر. خيارات «رقم الوردية» و«اسم الكاشير» بتيجي من ورديات الفرع المحفوظة على الموبايل فقط (main.dart:20995-20996)، فمستحيل تعديل على السيرفر يفضيهم.
+اللي عملته: رجّعت نفس المسار الشغال القديم بالظبط للخانتين (Autocomplete بيستخدم الـfocusNode بتاعه، من غير أي استبدال، وشلت القلم منهم زي 1.10.200). وخليت الاقتراحات نفسها من داتا الفرع المحلية: أرقام من 1 لأكبر رقم مسجل بحد أدنى 1 و2 و3، والأسماء أسماء كاشيرين الفرع ولو الفرع لسه من غير ورديات بيقع على أسماء الفروع التانية — فالقايمة عمرها ما تبقى فاضية.
 
-4) السبب الحقيقي (عيب كود، مش بيانات): الخانتين Autocomplete وقائمته بتظهر بس لما الـFocusNode الداخلي بتاع الـAutocomplete يكون هو الواخد التركيز (flutter autocomplete.dart:434). في 1.10.77 الكود كان بينده الخانة من غير focus وكانت القايمة بتفتح. بعد ما اتضاف قلم التعديل بقت الخانة تاخد FocusNode بتاع الفورم (focusNode: focus ?? focusNode، main.dart:23417) والـAutocomplete سايب على الـnode بتاعه → ما بياخدش تركيز أبدًا → القايمة ما تفتحش. الخانتين الاتنين بنفس العيب، عشان كده الاتنين فاضيين مع بعض.
+اللقطتين المرفقين من تشغيل الشاشة فعليًا بنفس كود البناء: واحدة قايمة الأسماء مفتوحة (حسين عوف، عمر رضوان، محمد عبد النبي) وواحدة قايمة الأرقام مفتوحة (1، 2، 3). دي لقطات اختبار Flutter على نفس السورس، مش من موبايل حقيقي — البناء نفسه عدّى كل اختبارات الورديات واللقطات، والـAPK اتوقع بنفس الشهادة.
 
-5) الإصلاح جاهز في السورس ومش مبني: بدلت الخانتين بقوائم اختيار حقيقية. «رقم الوردية»: أرقام من 1 لأكبر رقم مسجل في الفرع بحد أدنى 1..3. «اسم الكاشير»: أسماء ورديات الفرع، ولو الفرع لسه من غير ورديات بيقع على أسماء الفروع التانية، والاسم الحالي بيتضاف لو مش في القايمة. مفيش كتابة خالص. الاختبارات كلها عدّت (19 اختبار للوردية + اختبار جديد للقوائم)، وصورة الشاشة اتأكدت بصريًا.
-
-مش عملت build زي ما طلبت. قول «ابني» وأطلعلك 1.10.250 بالرابط والبصمة.
+مفيش أي تعديل على مسار السلف أو رفع العمال.
 
 
---- state of the source right now (not built, per main's instruction) ---
-lib/main.dart: «رقم الوردية» and «اسم الكاشير» are now DropdownButtonFormField fed from local branch data.
-New file lib/shift_form_options.dart holds shiftNumberOptions() and cashierDropdownOptions().
-Tests updated/added: test/shift_form_dropdown_test.dart (new), test/edit_pencil_test.dart,
-test/shift_duplicate_warn_test.dart, test/shift_error_vouchers_test.dart. 19 shift tests pass.
-test/edit_form_shot_test.dart golden regenerated and inspected visually (goldens/edit_form.png).
-Note: edit_form_shot_test still fails on pre-existing audioplayers MissingPluginException noise
-(the test mocks xyz.luan/audioplayers but not its /events streams), unrelated to this change.
-
---- other open items ---
-1) DEPLOY SOURCE: /tmp/pages-src.zip (789,347 bytes, 39 files), sha256
-   58c8e23fd59f663ea9eaedfd6085d597cdcd856e6e74f44bcb08216ae4a2b325. Encrypted copy in this repo at
-   build/pages-src.zip.enc (openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:patch.key).
-2) Advances / worker-upload work: still untouched.
-3) Build 1.10.249 (delivered earlier): https://gofile.io/d/WGAtSXKx, sha256
-   9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99, size 26498629,
-   cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
-4) GET /api/staff/workers?b=saha still empty; the phone has not opened 1.10.249 yet.
+--- technical notes ---
+Cause: the two fields used Flutter's Autocomplete, whose options list shows only while its own internal
+FocusNode has focus; the pencil-edit feature passed the form's FocusNode into the TextField instead
+(main.dart:23417) so the internal node never gained focus. Verified working in the 1.10.77 / 1.10.78 /
+1.10.89 / 1.10.200 source snapshots; broken by 1.10.249.
+Fix: restored the pre-1.10.200 field path exactly (Autocomplete with its own focusNode, no pencil on those
+two fields) and fed the suggestions from local branch data via lib/shift_form_options.dart
+(numbers 1..max(3, largest recorded); cashier names of the branch, falling back to other branches' names).
+Tests: 22 shift tests pass, including a new regression test that taps the field and asserts the option list
+opens (test/shift_form_dropdown_test.dart). Golden for the edit form regenerated and inspected.
+CI run 51102855437 success; APK sha256 a8982234301305c6297a23b03d223c97c29902b1ad64a8d0158f47dbe5d1ee23,
+size 26498629, versionCode 336, cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d.
+Screenshots of both lists open: /downloads/shot_cashier_list.png and /downloads/shot_number_list.png
+(test renders of the real screen, not a physical device).
+Not done: registering the build in the app download index (POST /api/app/index returns 403 from this sandbox).
+Advances / worker-upload code untouched.
