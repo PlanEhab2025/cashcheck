@@ -1,153 +1,208 @@
-name: Build private APK (AHooB)
-
-on:
-  workflow_dispatch:
-
+name: AHooB full regression and signed candidate 1.10.252
+'on':
+  workflow_dispatch: {}
 permissions:
   contents: read
-
 env:
-  BASE_ZIP_URL: https://github.com/user-attachments/files/35840545/1-1.10.49.zip
-  BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
-  PATCH_SHA256: 07665de410c051883cc3a2a6d97593e58d4487b9031abba0650e51180532a002
-  PATCH_ENC_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v251c.patch.enc.b64
-  EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
-
+  TZ: Africa/Cairo
+  VERSION: 1.10.252
+  VERSION_CODE: '338'
+  PRIVATE_REPO: PlanEhab2025/ahoob-build-private
+  OVERLAY_REF: 139c6c301784c932446d8278ffc1fd0787986848
+  OVERLAY_CIPHER_SHA: 5667f0e92ed2d18e7ba3811ffc8208fb07da5cdadb5d7311638e2f41fdbffcc6
+  OVERLAY_PLAIN_SHA: 5aa6ad62cb7462e18a16c646f95b7da1fd7d79190b069171c2878320be1d3c00
+  BASE_SHA: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
+  BASE_PATCH_SHA: 07665de410c051883cc3a2a6d97593e58d4487b9031abba0650e51180532a002
 jobs:
-  build:
+  regression:
+    name: Regression shard ${{ matrix.shard }} of 6
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+        - 0
+        - 1
+        - 2
+        - 3
+        - 4
+        - 5
     steps:
-      - name: Get base source (pinned, digest verified)
-        run: |
-          set -euo pipefail
-          curl -fsSL -o base.zip "$BASE_ZIP_URL"
-          echo "$BASE_ZIP_SHA256  base.zip" | sha256sum -c -
-          unzip -q base.zip
-
-      - name: Get encrypted patch and decrypt
-        env:
-          KEY: ${{ secrets.CASHCHECK_PATCH_KEY }}
-        run: |
-          set -euo pipefail
-          test -n "$KEY"
-          curl -fsSL "$PATCH_ENC_URL" -o p.b64
-          printf '%s' "$KEY" > k.txt
-          tr -d '\r\n' < p.b64 | base64 -d > p.enc
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in p.enc -out p.gz -pass file:k.txt
-          rm -f k.txt p.enc p.b64
-          gunzip -c p.gz > 1.10.221.patch
-          rm -f p.gz
-          echo "$PATCH_SHA256  1.10.221.patch" | sha256sum -c -
-
-      - name: Apply patch and confirm version
-        run: |
-          set -euo pipefail
-          patch -p1 < 1.10.221.patch
-          grep -q "^version: 1.10.251+337" proj/pubspec.yaml
-
-      - name: Prepare android build config
-        run: |
-          set -euo pipefail
-          rm -f proj/android/app/cashcheck.keystore
-          cp proj/android/gradle.properties.github proj/android/gradle.properties
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.1'
-
-      - name: Restore signing keystore from secrets
-        env:
-          KEYSTORE_B64: ${{ secrets.CASHCHECK_KEYSTORE_B64 }}
-          STORE_PASSWORD: ${{ secrets.CASHCHECK_STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.CASHCHECK_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          printf '%s' "$KEYSTORE_B64" | base64 -d > proj/android/app/cashcheck.keystore
-          printf 'CASHCHECK_STORE_PASSWORD=%s\n' "$STORE_PASSWORD" >> "$GITHUB_ENV"
-          printf 'CASHCHECK_KEY_PASSWORD=%s\n' "$KEY_PASSWORD" >> "$GITHUB_ENV"
-          printf 'CASHCHECK_KEY_ALIAS=cashcheck\n' >> "$GITHUB_ENV"
-
-      - name: Build release APK
-        run: |
-          set -euo pipefail
-          cd proj
-          flutter pub get
-          # نسخة واحدة بمعمارية arm64 فقط: نفس الكود، حجم أقل بكتير، تنزيل وتنصيب أسرع.
-          flutter build apk --release --target-platform android-arm64
-
-      - name: Run warehouse, UI, reports, attendance and audit tests
-        run: |
-          set -euo pipefail
-          cd proj
-          flutter test test/wh_cycle_test.dart test/warehouse_ui_test.dart test/reports_proof_test.dart test/att_noshift_test.dart test/audit_fixes_test.dart test/audit_code_test.dart test/audit_sources_test.dart test/audit_reports_test.dart test/audit_wh_reports_test.dart test/audit_payroll_reports_test.dart test/audit_avg_sale_test.dart test/audit_rent_test.dart test/audit_rent_ui_test.dart test/audit_fifo_test.dart test/audit_merge_test.dart test/audit_names_test.dart test/audit_merge_supplier_test.dart test/audit_debts_merge_test.dart test/spoken_pairs_test.dart test/spoken_voice_ui_test.dart test/att_date_inquiry_test.dart test/wh_branch_stock_test.dart test/wh_branch_stock_ui_test.dart test/wh_value_consistency_test.dart test/shift_settlement_test.dart test/shift_received_link_test.dart test/shift_duplicate_warn_test.dart test/shift_recalc_test.dart test/shift_order_test.dart test/world_picker_test.dart test/shift_error_vouchers_test.dart test/shift_account_posting_test.dart test/shift_totals_report_test.dart test/shift_list_income_test.dart test/supplier_payment_test.dart test/manual_account_test.dart test/shift_purchase_modes_test.dart test/font_scale_test.dart test/sticky_expense_table_test.dart test/weekly_range_test.dart test/manual_item_name_test.dart test/report_cash_treatment_test.dart test/owner_sync_disabled_test.dart test/smart_alerts_test.dart test/rename_cashier_test.dart test/staff_pull_tick_test.dart test/shift_form_dropdown_test.dart test/regression_document_cycle_test.dart
-
-      - name: Run targeted widget test (advance plan)
-        run: |
-          set +e
-          cd proj
-          flutter test test/zz_advplan_fix_test.dart 2>&1 | tail -40
-          echo "TEST_EXIT=${PIPESTATUS[0]}"
-
-      - name: Confirm no legacy owner credential ships in the APK
-        run: |
-          set -euo pipefail
-          APK=proj/build/app/outputs/flutter-apk/app-release.apk
-          if LC_ALL=C grep -a -q 'ccs_sync_[A-Za-z0-9_-]\{12,\}' "$APK"; then
-            echo "LEGACY_CREDENTIAL_FOUND=1"
-            exit 1
-          fi
-          echo "LEGACY_CREDENTIAL_FOUND=0"
-          echo "LABEL_DEDUCT_HITS=$(LC_ALL=C grep -a -c 'خصم من صافي نقدية المحل' "$APK" || true)"
-          echo "LABEL_MANUAL_HITS=$(LC_ALL=C grep -a -c 'بند يدوي' "$APK" || true)"
-
-      - name: Verify signature and version, then upload the installer
-        env:
-          EXPECTED_CERT: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
-        run: |
-          set -euo pipefail
-          APK=proj/build/app/outputs/flutter-apk/app-release.apk
-          test -f "$APK"
-          VER=$(grep '^version:' proj/pubspec.yaml | awk '{print $2}')
-          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -1)
-          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | tail -1)
-          echo "apksigner=$APKSIGNER"
-          "$APKSIGNER" verify --print-certs "$APK" > certs.txt
-          cat certs.txt
-          CERT=$(grep -i 'certificate SHA-256 digest' certs.txt | head -1 | sed 's/.*digest: *//' | tr -d ': ' | tr 'A-F' 'a-f')
-          echo "CERT_SHA256=$CERT"
-          test "$CERT" = "$EXPECTED_CERT"
-          if [ -n "$AAPT" ]; then "$AAPT" dump badging "$APK" | head -2 || true; fi
-          SHA=$(sha256sum "$APK" | awk '{print $1}')
-          SIZE=$(stat -c%s "$APK")
-          echo "ABI_BREAKDOWN_START"
-          unzip -l "$APK" | awk '$4 ~ /^lib\// {split($4,p,"/"); s[p[2]]+=$1; c[p[2]]++} END {for (a in s) printf "LIB %s %d files %d bytes\n", a, c[a], s[a]}'
-          echo "ABI_BREAKDOWN_END"
-          echo "APK_VERSION=$VER"
-          echo "APK_SHA256=$SHA"
-          echo "APK_SIZE=$SIZE"
-          {
-            echo "## AHooB installer"
-            echo ""
-            echo "| field | value |"
-            echo "|---|---|"
-            echo "| version | $VER |"
-            echo "| cert_sha256 | $CERT |"
-            echo "| apk_sha256 | $SHA |"
-            echo "| bytes | $SIZE |"
-          } >> "$GITHUB_STEP_SUMMARY"
-          # اسم الملف النهائي = رقم الإصدار فقط، عشان التنزيل ما يتلخبطش بين النسخ.
-          VERONLY=${VER%%+*}
-          OUT="$VERONLY.apk"
-          cp "$APK" "$OUT"
-          echo "APK_OUT_NAME=$OUT"
-          SRV=$(curl -s https://api.gofile.io/servers | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' | head -1)
-          echo "GOFILE_SERVER=$SRV"
-          if [ -n "$SRV" ]; then
-            curl -s -F "file=@$OUT" "https://$SRV.gofile.io/contents/uploadfile" > gofile.json || true
-            # ممنوع نطبع رد التخزين كامل: فيه توكن. بناخد لينك التنزيل بس.
-            LINK=$(sed -n 's/.*"downloadPage":"\([^"]*\)".*/\1/p' gofile.json | head -1)
-            rm -f gofile.json
-            echo "DOWNLOAD_LINK=$LINK"
-            echo "downloadPage=$LINK" >> "$GITHUB_STEP_SUMMARY"
-          fi
-
+    - name: Restore pinned release source privately
+      env:
+        PATCH_PASSWORD: ${{ secrets.CASHCHECK_PATCH_KEY }}
+        PRIVATE_READ: ${{ secrets.AHOOB_PRIVATE_READ }}
+      run: |
+        set -euo pipefail
+        umask 077
+        scratch=$(mktemp -d)
+        trap 'rm -rf "$scratch"' EXIT
+        printf '%s' "$PATCH_PASSWORD" > "$scratch/credential"
+        curl -fsSL --retry 2 https://github.com/user-attachments/files/35840545/1-1.10.49.zip -o "$scratch/base.zip"
+        printf '%s  %s\n' "$BASE_SHA" "$scratch/base.zip" | sha256sum -c - >/dev/null
+        unzip -q "$scratch/base.zip"
+        curl -fsSL --retry 2 https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v251c.patch.enc.b64 -o "$scratch/basepatch.b64"
+        base64 --decode "$scratch/basepatch.b64" > "$scratch/basepatch.enc"
+        openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in "$scratch/basepatch.enc" -out "$scratch/basepatch.gz" -pass "file:$scratch/credential"
+        gzip -dc "$scratch/basepatch.gz" > "$scratch/base.patch"
+        printf '%s  %s\n' "$BASE_PATCH_SHA" "$scratch/base.patch" | sha256sum -c - >/dev/null
+        patch -s -p1 < "$scratch/base.patch" > "$scratch/patch.log" 2>&1 || { echo 'Pinned baseline did not apply'; exit 1; }
+        curl -fsSL --retry 2 -H "Authorization: Bearer ${PRIVATE_READ//$'\n'/}" -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repos/$PRIVATE_REPO/contents/ci/1.10.252/overlay.tar.gz.enc?ref=$OVERLAY_REF" -o "$scratch/overlay.enc"
+        printf '%s  %s\n' "$OVERLAY_CIPHER_SHA" "$scratch/overlay.enc" | sha256sum -c - >/dev/null
+        openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in "$scratch/overlay.enc" -out "$scratch/overlay.tar.gz" -pass "file:$scratch/credential"
+        printf '%s  %s\n' "$OVERLAY_PLAIN_SHA" "$scratch/overlay.tar.gz" | sha256sum -c - >/dev/null
+        rm -rf proj/lib proj/test
+        tar -xzf "$scratch/overlay.tar.gz" -C proj --no-same-owner
+        rm -f proj/android/app/cashcheck.keystore
+        cp proj/android/gradle.properties.github proj/android/gradle.properties
+        grep -Fxq "version: $VERSION+$VERSION_CODE" proj/pubspec.yaml
+        test "$(find proj/test -type f -name '*_test.dart' | wc -l)" -eq 251
+        printf 'Pinned candidate: %s+%s; 251 test files\n' "$VERSION" "$VERSION_CODE"
+    - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+      with:
+        flutter-version: 3.50.1
+        cache: false
+    - name: Resolve Flutter dependencies from lock file
+      working-directory: proj
+      run: |
+        set -euo pipefail
+        flutter pub get --enforce-lockfile >/tmp/cc-pub.log 2>&1 || { echo 'Locked dependencies did not resolve'; exit 1; }
+    - name: Run and count the full regression shard
+      working-directory: proj
+      env:
+        SHARD_INDEX: ${{ matrix.shard }}
+      run: |
+        set -euo pipefail
+        sudo install -d -m 0770 -o "$USER" /downloads
+        rc=0
+        flutter test --no-pub --total-shards=6 --shard-index="$SHARD_INDEX" --concurrency=3 --reporter=json >/tmp/cc-regression.jsonl 2>/tmp/cc-regression-stderr || rc=$?
+        python3 - "$SHARD_INDEX" "$rc" <<'PYTEST'
+        import json,sys,collections,os
+        count=collections.Counter(); names={}; suites={}; final=None; failing=set()
+        for line in open('/tmp/cc-regression.jsonl',encoding='utf-8',errors='replace'):
+         try: j=json.loads(line)
+         except ValueError: continue
+         kind=j.get('type')
+         if kind=='testStart':
+          t=j['test']; names[t['id']]=t['suiteID']
+         if kind=='suite':
+          s=j['suite']; suites[s['id']]=s.get('path','')
+         if kind=='testDone' and not j.get('hidden'):
+          label='skipped' if j.get('skipped') else j.get('result','unknown'); count[label]+=1
+          if label not in ('skipped','success'): failing.add(names.get(j.get('testID')))
+         if kind=='done':final=j
+        msg=f"SHARD={int(sys.argv[1])} FILES={len(set(suites.values()))} PASSED={count['success']} FAILED={count['error']+count['failure']} SKIPPED={count['skipped']} EXIT={int(sys.argv[2])}"
+        print(msg)
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: print(msg,file=f)
+        for i in sorted(failing,key=lambda x:str(x)):
+         file=os.path.basename(suites.get(i,''))
+         if file.endswith('_test.dart') and file.isascii(): print('FAILED_TEST_FILE='+file)
+        if int(sys.argv[2]) or not final or final.get('success') is not True or not count['success']: sys.exit(1)
+        PYTEST
+  apk:
+    name: Verify and stage signed APK
+    needs:
+    - regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - name: Restore pinned release source privately
+      env:
+        PATCH_PASSWORD: ${{ secrets.CASHCHECK_PATCH_KEY }}
+        PRIVATE_READ: ${{ secrets.AHOOB_PRIVATE_READ }}
+      run: |
+        set -euo pipefail
+        umask 077
+        scratch=$(mktemp -d)
+        trap 'rm -rf "$scratch"' EXIT
+        printf '%s' "$PATCH_PASSWORD" > "$scratch/credential"
+        curl -fsSL --retry 2 https://github.com/user-attachments/files/35840545/1-1.10.49.zip -o "$scratch/base.zip"
+        printf '%s  %s\n' "$BASE_SHA" "$scratch/base.zip" | sha256sum -c - >/dev/null
+        unzip -q "$scratch/base.zip"
+        curl -fsSL --retry 2 https://raw.githubusercontent.com/PlanEhab2025/cashcheck/main/build/v251c.patch.enc.b64 -o "$scratch/basepatch.b64"
+        base64 --decode "$scratch/basepatch.b64" > "$scratch/basepatch.enc"
+        openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in "$scratch/basepatch.enc" -out "$scratch/basepatch.gz" -pass "file:$scratch/credential"
+        gzip -dc "$scratch/basepatch.gz" > "$scratch/base.patch"
+        printf '%s  %s\n' "$BASE_PATCH_SHA" "$scratch/base.patch" | sha256sum -c - >/dev/null
+        patch -s -p1 < "$scratch/base.patch" > "$scratch/patch.log" 2>&1 || { echo 'Pinned baseline did not apply'; exit 1; }
+        curl -fsSL --retry 2 -H "Authorization: Bearer ${PRIVATE_READ//$'\n'/}" -H 'Accept: application/vnd.github.raw+json' "https://api.github.com/repos/$PRIVATE_REPO/contents/ci/1.10.252/overlay.tar.gz.enc?ref=$OVERLAY_REF" -o "$scratch/overlay.enc"
+        printf '%s  %s\n' "$OVERLAY_CIPHER_SHA" "$scratch/overlay.enc" | sha256sum -c - >/dev/null
+        openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -in "$scratch/overlay.enc" -out "$scratch/overlay.tar.gz" -pass "file:$scratch/credential"
+        printf '%s  %s\n' "$OVERLAY_PLAIN_SHA" "$scratch/overlay.tar.gz" | sha256sum -c - >/dev/null
+        rm -rf proj/lib proj/test
+        tar -xzf "$scratch/overlay.tar.gz" -C proj --no-same-owner
+        rm -f proj/android/app/cashcheck.keystore
+        cp proj/android/gradle.properties.github proj/android/gradle.properties
+        grep -Fxq "version: $VERSION+$VERSION_CODE" proj/pubspec.yaml
+        test "$(find proj/test -type f -name '*_test.dart' | wc -l)" -eq 251
+        printf 'Pinned candidate: %s+%s; 251 test files\n' "$VERSION" "$VERSION_CODE"
+    - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+      with:
+        flutter-version: 3.50.1
+        cache: false
+    - name: Resolve Flutter dependencies from lock file
+      working-directory: proj
+      run: |
+        set -euo pipefail
+        flutter pub get --enforce-lockfile >/tmp/cc-pub.log 2>&1 || { echo 'Locked dependencies did not resolve'; exit 1; }
+    - name: Build signed candidate after all six shards pass
+      working-directory: proj
+      env:
+        KEYSTORE_B64: ${{ secrets.CASHCHECK_KEYSTORE_B64 }}
+        CASHCHECK_STORE_PASSWORD: ${{ secrets.CASHCHECK_STORE_PASSWORD }}
+        CASHCHECK_KEY_PASSWORD: ${{ secrets.CASHCHECK_KEY_PASSWORD }}
+        CASHCHECK_KEY_ALIAS: cashcheck
+      run: |
+        set -euo pipefail
+        umask 077
+        trap 'rm -f android/app/cashcheck.keystore' EXIT
+        printf '%s' "$KEYSTORE_B64" | base64 -d > android/app/cashcheck.keystore
+        flutter build apk --no-pub --release --target-platform android-arm64 >/tmp/cc-build.log 2>&1 || { echo 'Android signing/build failed'; exit 1; }
+    - name: Verify APK and stage privately (no release or download post)
+      working-directory: proj
+      env:
+        PRIVATE_WRITE: ${{ secrets.AHOOB_PRIVATE_WRITE }}
+        EXPECTED_CERT: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
+      run: |
+        set -euo pipefail
+        apk=build/app/outputs/flutter-apk/app-release.apk
+        APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+        AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+        "$APKSIGNER" verify --print-certs "$apk" >/tmp/cc-cert.txt
+        "$AAPT" dump badging "$apk" >/tmp/cc-badging.txt
+        python3 - "$apk" <<'PYAPK'
+        import base64,hashlib,json,os,re,sys,urllib.request,urllib.error,zipfile
+        from pathlib import Path
+        apk=Path(sys.argv[1]);data=apk.read_bytes();digest=hashlib.sha256(data).hexdigest()
+        cert=re.search(r'^Signer #1 certificate SHA-256 digest:\s*([a-fA-F0-9]+)',Path('/tmp/cc-cert.txt').read_text(),re.M).group(1).lower()
+        if cert!=os.environ['EXPECTED_CERT']:sys.exit('Signing certificate mismatch')
+        badging=Path('/tmp/cc-badging.txt').read_text().splitlines()[0]
+        version=re.search(r"versionName='([^']+)'",badging).group(1); code=re.search(r"versionCode='([^']+)'",badging).group(1)
+        if (version,code)!=(os.environ['VERSION'],os.environ['VERSION_CODE']):sys.exit('APK manifest version mismatch')
+        marker=re.compile(rb'(?:bk_|ow_)[a-fA-F0-9]{24,}|ccs_sync_[A-Za-z0-9_-]{12,}')
+        with zipfile.ZipFile(apk) as z:
+         for name in z.namelist():
+          if not name.endswith('/') and marker.search(z.read(name)):sys.exit('A legacy credential marker was found in the APK')
+        repo=os.environ['PRIVATE_REPO']; cred=os.environ['PRIVATE_WRITE'].strip()
+        headers={'Authorization':'Bearer '+cred,'Accept':'application/vnd.github+json','Content-Type':'application/json','User-Agent':'AHooB-private-release'}
+        base=f'https://api.github.com/repos/{repo}'
+        def request(url,mode='GET',body=None):
+         try:
+          with urllib.request.urlopen(urllib.request.Request(url,method=mode,headers=headers,data=None if body is None else json.dumps(body).encode()),timeout=35) as r:return json.load(r),r.status
+         except urllib.error.HTTPError as e:return {},e.code
+        remote,status=request(base)
+        if not status==200 or remote.get('private') is not True:sys.exit('Private staging destination not verified')
+        run=os.environ['GITHUB_RUN_ID']; attempt=os.environ['GITHUB_RUN_ATTEMPT'];dest=f'apk/{version}/ci-{run}-{attempt}'
+        parts=[]
+        for i in range(0,len(data),4500000):
+         raw=data[i:i+4500000]; name=f'{version}.apk.part-{len(parts):02}'
+         received,status=request(f'{base}/contents/{dest}/{name}','PUT',{'message':f'Stage tested AHooB {version} part {len(parts):02}', 'content':base64.b64encode(raw).decode()})
+         if status!=201:sys.exit(f'Private staging failed for part {len(parts):02}: HTTP {status}')
+         parts.append({'filename':name,'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),'git_blob':received['content']['sha']})
+        facts={'version':version,'versionCode':int(code),'sha256':digest,'bytes':len(data),'cert_sha256':cert,'run_id':run,'run_attempt':attempt,'parts':parts}
+        result,status=request(f'{base}/contents/{dest}/verified-facts.json','PUT',{'message':f'Stage verified AHooB {version} build facts','content':base64.b64encode(json.dumps(facts).encode()).decode()})
+        if status!=201:sys.exit(f'Private facts staging failed: HTTP {status}')
+        for k in ('version','versionCode','sha256','bytes','cert_sha256','run_id','run_attempt'):print(k+'='+str(facts[k]))
+        print('Trusted private staging complete, parts='+str(len(parts)))
+        PYAPK
