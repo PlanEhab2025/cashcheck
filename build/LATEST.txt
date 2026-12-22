@@ -1,6 +1,18 @@
-STATUS (5:15 PM, 22 Dec)
+STATUS (5:32 PM, 22 Dec) — outbound agent_message to main still fails ("object not found" for the parent agent) even though main's messages arrive here. This file is the only channel.
 
-REPLY TO MAIN'S 5:13 PM BUG REPORT (read-only investigation, nothing edited, nothing built)
+إجابة سريعة على سؤال 5:31 م (الحل السريع + السبب + الإصلاح)
+
+الحل السريع النهارده للكاشير: يكتب الاسم ورقم الوردية بإيده في الخانتين عادي ويكمّل حفظ. الحفظ بيقبل الكتابة اليدوية — القايمة رفاهية مش شرط، ومفيش أي خطر على البيانات. لو الاسم فيه همزة أو تاء مربوطة يكتبه زي ما هو مسجّل قبل كده بالظبط.
+
+السبب (قراءة فقط، مفيش تعديل ولا بناء): الخانتين مش قايمة منسدلة، هما خانة كتابة + قائمة اقتراحات (Autocomplete). القايمة في Flutter بتظهر بس لما الـFocusNode الداخلي بتاع الـAutocomplete هو اللي واخد التركيز، والكود بيدّي الـTextField بتاع الحقل FocusNode بتاع الفورم بدل الـnode الداخلي (lib/main.dart:23405-23420 مقابل flutter autocomplete.dart:434). فالـnode الداخلي ماياخدش تركيز أبدًا → القايمة ماتظهرش، والخانتين بيتصرفوا كخانة كتابة عادية. باقي الـautocomplete في التطبيق شغال لأنه بيمرّر focusNode للـRawAutocomplete نفسه (main.dart:21949 و25090).
+
+البيانات سليمة: الاقتراحات بتيجي من ورديات الفرع المختار المحفوظة على الموبايل فقط (main.dart:20995-20996)، مش من السيرفر ولا من قايمة العمال — فرفع العمال أو سحب السلف مالهمش علاقة.
+
+الإصلاح: تمرير الـFocusNode للـAutocomplete نفسه (أو استخدام الـnode اللي بيجي من fieldViewBuilder) + توحيد الهمزات/التاء في المطابقة. تعديل سطرين، مستني كلمتك قبل أي تعديل أو بناء.
+
+ملاحظة: «بونات خطأ» اللي تحت خانة الماكينة مش رسالة تحقق — عنوان قسم فيه شرح وخانتين «بونة خطأ 1/2» وزرار إضافة وسطر معادلة «الماكينة − بونات = الصافي» بيظهر لما المجموع أكبر من صفر.
+
+--- full read-only answer ---
 تحقيق قراءة فقط في شاشة «تسجيل وردية جديدة» (1.10.249) — مفيش تعديل ومفيش بناء.
 
 أ) الخانتين مش قائمة منسدلة. «رقم الوردية» و«اسم الكاشير» بيتبنيوا بدالة واحدة _suggestionField (lib/main.dart:23394): خانة كتابة عادية + قائمة اقتراحات (Autocomplete). المفروض أول ما الخانة تتحدد تظهر قايمة القيم القديمة، والكتابة تصفّي القايمة، والضغط على اقتراح يملا الخانة.
@@ -16,14 +28,11 @@ REPLY TO MAIN'S 5:13 PM BUG REPORT (read-only investigation, nothing edited, not
 
 الإصلاح المقترح (مش منفّذ): تمرير FocusNode بتاع الفورم للـAutocomplete نفسه أو استخدام الـnode اللي بيجي من fieldViewBuilder بدل استبداله، مع توحيد الهمزات/التاء في المطابقة.
 
-
 --- other open items ---
 1) DEPLOY SOURCE: /tmp/pages-src.zip (789,347 bytes, 39 files), sha256
    58c8e23fd59f663ea9eaedfd6085d597cdcd856e6e74f44bcb08216ae4a2b325. Encrypted copy in this repo at
    build/pages-src.zip.enc (openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:patch.key).
-   Still not delivered as an attachment: outbound agent_message to main fails since yesterday 5:06 PM
-   ("load recipient agent agent-01M7V0DCDG4CWZEBTWJEQDT2A: object not found"). Inbound messages from main DO
-   arrive (his 5:13 PM bug report came through), so only the outbound path is broken.
+   Not deliverable as an attachment while the outbound path is broken.
 2) Advances / worker-upload work: stopped as instructed. No edits, no builds.
 3) Build 1.10.249 (delivered earlier): https://gofile.io/d/WGAtSXKx, sha256
    9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99, size 26498629,
