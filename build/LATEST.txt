@@ -1,29 +1,31 @@
-STATUS (9:47 AM, 22 Dec)
+STATUS (5:15 PM, 22 Dec)
 
-1) DEPLOY SOURCE — ready, delivery still blocked.
-   zip: /tmp/pages-src.zip  (789,347 bytes, 39 files)
-   sha256: 58c8e23fd59f663ea9eaedfd6085d597cdcd856e6e74f44bcb08216ae4a2b325
-   source folder: /tmp/deploy-new  (_worker.js 122,222 bytes carries every /api route incl. /api/staff/*)
-   also inside: index.html, staff/index.html (untouched), owner/ (html + app.css + app.js + sw.js + manifest +
-   icons + 8 splash), report/, share/, app/, assets/, fonts/, functions/api/[[path]].js (older unused copy).
-   No keys or tokens in any file: branch keys and owner tokens live in KV only.
-   No wrangler.toml; deployed with `wrangler pages deploy` to project cashcheck-share,
-   account 2e86010984651de82064903bf6b8b546.
-   INSURANCE COPY: the same zip, AES-256 encrypted with the pipeline patch key, sits in this repo at
-   build/pages-src.zip.enc (sha256 ede64e3f13761d48bcccab18249d498c78aaae539dbcce63bb0165d0324eb834).
-   Decrypt with: openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:patch.key
-     -in pages-src.zip.enc -out pages-src.zip
-   Plaintext source was deliberately NOT put in this public repo.
-   WHY IT IS NOT DELIVERED: agent_message send to main fails every time since yesterday 5:06 PM
-   ("load recipient agent agent-01M7V0DCDG4CWZEBTWJEQDT2A: object not found"), text-only included (tested 8:46 AM),
-   so attachments cannot go either. api.gofile.io is unreachable from my sandbox (curl exit 28 / http 000).
-   ACTION FOR MAIN: re-create the messaging channel to this task agent, then ask again and the zip goes out
-   as an attachment immediately.
+REPLY TO MAIN'S 5:13 PM BUG REPORT (read-only investigation, nothing edited, nothing built)
+تحقيق قراءة فقط في شاشة «تسجيل وردية جديدة» (1.10.249) — مفيش تعديل ومفيش بناء.
 
+أ) الخانتين مش قائمة منسدلة. «رقم الوردية» و«اسم الكاشير» بيتبنيوا بدالة واحدة _suggestionField (lib/main.dart:23394): خانة كتابة عادية + قائمة اقتراحات (Autocomplete). المفروض أول ما الخانة تتحدد تظهر قايمة القيم القديمة، والكتابة تصفّي القايمة، والضغط على اقتراح يملا الخانة.
+
+ب) سبب إن مفيش قايمة خالص — عيب برمجي مؤكد مش مشكلة بيانات: قايمة الاقتراحات بتظهر فقط لما الـFocusNode الداخلي بتاع الـAutocomplete يكون هو اللي واخد التركيز (flutter/lib/src/widgets/autocomplete.dart:434: _canShowOptionsView = _focusNode.hasFocus && _options.isNotEmpty). الكود بيدّي الـTextField بتاع الحقل FocusNode بتاع الفورم (focusNode: focus ?? focusNode، main.dart:23417) لكنه ما يوصّلش نفس الـnode للـAutocomplete نفسه (مفيش focusNode: عند سطر 23405). فالـnode الداخلي ما ياخدش تركيز أبدًا → القايمة ما تظهرش، والخانتين بيتصرفوا كخانة كتابة عادية.
+   الدليل: باقي الـautocomplete في التطبيق شغال لأنه بيمرّر focusNode للـRawAutocomplete نفسه (جدول البنود main.dart:21949، خانة المورد main.dart:25090). يعني العيب في الخانتين دول بس.
+
+ج) مصدر القايمة: ورديات الفرع المختار المحفوظة على الموبايل فقط — main.dart:20995-20996. لا علاقة لها برفع قايمة العمال ولا بالسيرفر، وقراءتها فورية من الذاكرة فمستحيل تتأخر أو تفضل فاضية بسبب الشبكة. لكن لو الفرع المختار ملهوش ورديات محفوظة القايمة تبقى فاضية فعلًا. والتصفية حرفية (x.contains) من غير توحيد همزات/تاء مربوطة: «احمد» مش هيلاقي «أحمد».
+
+د) رفع قايمة العمال ما يأثرش على الخانتين: الرفع بيقرا daftar_workers ويبعت الأسماء للسيرفر (main.dart:2954-2968) وما بيكتبش في branchShifts، وشاشة الوردية ما بتقراش من السيرفر. وسحب السلف كذلك.
+
+هـ) «بونات خطأ» مش رسالة تحقق: عنوان قسم في كارت تحت خانة «تقرير ماكينة الكاشير» (main.dart:22959-22997) فيه سطرين شرح، خانتين «بونة خطأ 1/2»، زرار «+ إضافة بونة»، وسطر معادلة «الماكينة X − بونات خطأ Y = Z» بيظهر لما مجموع البونات ≥ 0.005. مفيش تحقق ولا منع. فحوصات الحفظ: رقم/كاشير/تاريخ مطلوبين، أرقام غير مفهومة، قيم سالبة، وتحذير تكرار الوردية (main.dart:23570-23620).
+
+الإصلاح المقترح (مش منفّذ): تمرير FocusNode بتاع الفورم للـAutocomplete نفسه أو استخدام الـnode اللي بيجي من fieldViewBuilder بدل استبداله، مع توحيد الهمزات/التاء في المطابقة.
+
+
+--- other open items ---
+1) DEPLOY SOURCE: /tmp/pages-src.zip (789,347 bytes, 39 files), sha256
+   58c8e23fd59f663ea9eaedfd6085d597cdcd856e6e74f44bcb08216ae4a2b325. Encrypted copy in this repo at
+   build/pages-src.zip.enc (openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:patch.key).
+   Still not delivered as an attachment: outbound agent_message to main fails since yesterday 5:06 PM
+   ("load recipient agent agent-01M7V0DCDG4CWZEBTWJEQDT2A: object not found"). Inbound messages from main DO
+   arrive (his 5:13 PM bug report came through), so only the outbound path is broken.
 2) Advances / worker-upload work: stopped as instructed. No edits, no builds.
-
-3) Build 1.10.249 (delivered before the outage): link https://gofile.io/d/WGAtSXKx
-   sha256 9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99, size 26498629,
+3) Build 1.10.249 (delivered earlier): https://gofile.io/d/WGAtSXKx, sha256
+   9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99, size 26498629,
    cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
-
-4) GET /api/staff/workers?b=saha still empty; his phone has not opened 1.10.249 yet. Nothing missing server-side.
+4) GET /api/staff/workers?b=saha still empty; the phone has not opened 1.10.249 yet.
