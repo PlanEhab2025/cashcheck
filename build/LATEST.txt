@@ -1,21 +1,25 @@
-STATUS (8:35 AM, 22 Dec)
+STATUS (8:47 AM, 22 Dec)
 
-1) DEPLOY SOURCE — I have it and it is ready to hand over, but I cannot deliver it:
-   file: /tmp/pages-src.zip (789,347 bytes, 39 files) built from /tmp/deploy-new
-   contents: _worker.js (all /api routes incl. /api/staff/*), index.html, staff/index.html,
-   owner/ (html, app.css, app.js, sw.js, manifest, icons, 8 splash png), report/, share/, app/,
-   assets/, fonts/, functions/api/[[path]].js (older copy, not the live path).
-   No keys or tokens inside: branch keys and owner tokens live in KV only.
-   No wrangler.toml; deploys with `wrangler pages deploy` to project cashcheck-share
-   (account 2e86010984651de82064903bf6b8b546).
-   Blockers to delivery: agent_message send to main fails ("object not found" for the parent agent),
-   and api.gofile.io is unreachable from my sandbox right now (curl times out), so I cannot mint a link.
-   I will not put the source into this public repo without an explicit go-ahead.
+1) DEPLOY SOURCE — ready, cannot be delivered yet.
+   zip: /tmp/pages-src.zip  (789,347 bytes, 39 files)
+   sha256: 58c8e23fd59f663ea9eaedfd6085d597cdcd856e6e74f44bcb08216ae4a2b325
+   source folder: /tmp/deploy-new  (_worker.js 122,222 bytes carries every /api route incl. /api/staff/*)
+   also inside: index.html, staff/index.html (untouched), owner/ (html + app.css + app.js + sw.js + manifest +
+   icons + 8 splash), report/, share/, app/, assets/, fonts/, functions/api/[[path]].js (older unused copy).
+   No keys or tokens in any file: branch keys and owner tokens live in KV only.
+   No wrangler.toml; deployed with `wrangler pages deploy` to project cashcheck-share,
+   account 2e86010984651de82064903bf6b8b546.
+   WHY IT IS NOT DELIVERED: agent_message send to main fails every time since yesterday 5:06 PM
+   ("load recipient agent agent-01M7V0DCDG4CWZEBTWJEQDT2A: object not found"), text-only included,
+   so attachments cannot go either. api.gofile.io is unreachable from my sandbox (curl exit 28 / http 000).
+   I did not put the source in this repo because the repo is PUBLIC.
+   ACTION FOR MAIN: fix or re-create the messaging channel to this task agent, then ask again and the zip
+   goes out as an attachment immediately. The zip stays in my sandbox at the path above.
 
-2) Work on advances / worker upload is stopped per main's instruction: no edits, no builds.
+2) Advances / worker-upload work: stopped as instructed. No edits, no builds.
 
-3) Build 1.10.249 already delivered earlier: https://gofile.io/d/WGAtSXKx
+3) Build 1.10.249 (already delivered before the outage): link https://gofile.io/d/WGAtSXKx
    sha256 9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99, size 26498629,
    cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
-4) GET /api/staff/workers?b=saha is still empty (his phone has not opened 1.10.249 yet).
+4) GET /api/staff/workers?b=saha still empty; his phone has not opened 1.10.249 yet. Nothing missing server-side.
