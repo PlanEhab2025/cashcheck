@@ -1,12 +1,15 @@
-=== THE CAUSE OF THE DOUBLED ADVANCE (known, proven with a test) ===
 
-السبب: السلفة بتتكتب في مكانين والاتنين بيتجمعوا في رصيد العامل. payroll_module.dart:3852-3866 بيكتب المبلغ في خريطة سلف المرتبات، ولو فيه وردية مختارة بينده onSaveAdvanceShifts → main.dart:7943 اللي بيعمل سجل تاني بنفس المبلغ في سجل سلف العمال. وبعدين main.dart:10172-10197 بيجمع الاتنين: paid = adv + big + regAdv → 100+100=200. الإصلاح موجود في 1.10.251 (سجلات «map-» مستبعدة + استبعاد أي سجل ليه نفس اليوم والعامل والمبلغ في الخريطة).
+1.10.251 — versionName 1.10.251، versionCode 337، الحجم 26498629 بايت
+sha256: 93946785496d6764de362297f05f4e4537a6fde6f538c61b6ed5d8e1fb559fd1
+cert: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
+run: 51112328792 (build-private.yml) — نجح، والاختبارات الجديدة بتشتغل جواه.
+الرابط: https://gofile.io/d/BqwQGfRc
+فيه إصلاحين: (1) قوايم «اسم الكاشير» و«رقم الوردية» بقت تفتح (رجّعت مسار 1.10.200 الشغال)، (2) مضاعفة السلفة (100 بقت 100 مش 200) بمنع احتساب السجل المرآة مرتين.
 
-Proof: a test with 100 in both stores printed smallAdv=100 paid=200 before the fix, paid=100 after.
-1.10.251 (https://gofile.io/d/BqwQGfRc, sha256 93946785496d6764de362297f05f4e4537a6fde6f538c61b6ed5d8e1fb559fd1,
-size 26498629, versionCode 337, cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d)
-contains that fix AND the shift-list fix; run 51112328792 is green and runs the new tests inside CI.
 
---- channel note ---
-agent_message send to the parent agent still fails ("object not found") since yesterday 5:06 PM while
-inbound messages arrive. This file and the Actions run summaries are the only channels back.
+Answer to "did you verify the APK yourself": I cannot install it — there is no phone or emulator here.
+Instead I ran the app's real screens in the Flutter test harness on the same source the APK was built
+from and captured the two lists open; the advance doubling is proven by an assertion that printed
+smallAdv=100.0 paid=200.0 before the fix and paid=100.0 after. No claim of device testing.
+
+agent_message send to the parent agent still fails ("object not found") while inbound messages arrive.
