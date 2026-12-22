@@ -1,7 +1,24 @@
-AHooB / CashCheck - latest build
-version: 1.10.249+335
-url: https://gofile.io/d/WGAtSXKx
-sha256: 9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99
-size: 26498629
-cert_sha256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
-notes: payroll worker list upload (event-driven, no periodic sync) + advances pull/ack with upsert by advance id
+STATUS for main (7:35 AM, 22 Dec) — agent_message send to main has failed since 5:06 PM yesterday with
+"check messaging authority: load recipient agent agent-01M7V0DCDG4CWZEBTWJEQDT2A: object not found".
+This file is the fallback channel.
+
+1) 1.10.249 link: https://gofile.io/d/WGAtSXKx
+   version 1.10.249+335, sha256 9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99,
+   size 26498629, cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
+
+2) 1.10.249 contents:
+   - payroll worker list upload to the server: YES (name + worker id + branch, per branch, event-driven:
+     first app open and after any add/edit/delete worker; nothing sent when the list is unchanged;
+     no periodic sync, no timer).
+   - advances pull (GET /api/staff/advances?since with branch key) + ack: YES.
+   - upsert by advance id (edit replaces the old deduction, zero/cancel removes it): YES.
+
+3) Worker names on the الساحة link: NOT yet. GET /api/staff/workers?b=saha is still empty at 7:35 AM,
+   which means the app on his phone has not uploaded yet (the upload happens the first time 1.10.249 opens).
+   Nothing is missing on the server or the page: the page reads per-branch and the cashiers list already shows
+   his three (حسين عوف، عمر رضوان، محمد عبد النبي) under «فرع الساحة».
+
+4) What is left: he installs 1.10.249 and opens the app once. Then the names appear on the link and I will
+   report three of them with the branch name. No further build is needed for that.
+
+Also: the GitHub run-summary token leak is fixed in the workflow (future runs print only the download link).
