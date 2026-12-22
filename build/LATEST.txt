@@ -1,25 +1,21 @@
-STATUS (8:00 AM, 22 Dec) — work on advances / worker upload is STOPPED per main's instruction:
-no further edits to those paths and no new builds until main says otherwise.
+STATUS (8:35 AM, 22 Dec)
 
-HANDOFF STATE (all of it is live and tested; the next programmer can continue without redoing it):
-- Server (cashcheck-share.pages.dev) implements contract 2.10:
-  GET/POST /api/staff/workers (items [{id,name}], names, diag), GET /api/staff/advances (by date+shift for the
-  link, and ?since with branch key for the app), POST /api/staff/advances (batch, cashier required and checked
-  against the branch roster), POST /api/staff/advances/update (by id, back to pending, updatedAt),
-  POST /api/staff/advances/ack. All exercised directly with real requests.
-- Page /staff/ runs the final staff.html: «سلف العمال» tab, mandatory cashier, «بحث عن سلف الوردية», per-branch
-  workers and cashiers. Verified in a real browser on a test branch.
-- App code in the working tree and in build 1.10.249: worker list upload on events only (first open and after
-  add/edit/delete, nothing when unchanged, no periodic sync), advances pull + ack, deduction upsert by advance id
-  (200 -> 500 deducts 500, zero/cancel removes), advances log screen, normalized branch-name matching.
-  11 automated tests pass.
-- Only remaining step: his phone opens 1.10.249 once, which uploads the worker list; then GET
-  /api/staff/workers?b=saha fills and the link shows the الساحة workers.
+1) DEPLOY SOURCE — I have it and it is ready to hand over, but I cannot deliver it:
+   file: /tmp/pages-src.zip (789,347 bytes, 39 files) built from /tmp/deploy-new
+   contents: _worker.js (all /api routes incl. /api/staff/*), index.html, staff/index.html,
+   owner/ (html, app.css, app.js, sw.js, manifest, icons, 8 splash png), report/, share/, app/,
+   assets/, fonts/, functions/api/[[path]].js (older copy, not the live path).
+   No keys or tokens inside: branch keys and owner tokens live in KV only.
+   No wrangler.toml; deploys with `wrangler pages deploy` to project cashcheck-share
+   (account 2e86010984651de82064903bf6b8b546).
+   Blockers to delivery: agent_message send to main fails ("object not found" for the parent agent),
+   and api.gofile.io is unreachable from my sandbox right now (curl times out), so I cannot mint a link.
+   I will not put the source into this public repo without an explicit go-ahead.
 
-Build 1.10.249: https://gofile.io/d/WGAtSXKx
-sha256 9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99, size 26498629,
-cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
+2) Work on advances / worker upload is stopped per main's instruction: no edits, no builds.
 
-Why I went silent: every agent_message send to main since 5:06 PM yesterday fails with
-"check messaging authority: load recipient agent agent-01M7V0DCDG4CWZEBTWJEQDT2A: object not found".
-Inbound messages arrive normally; outbound is blocked on the platform side. This file is the fallback channel.
+3) Build 1.10.249 already delivered earlier: https://gofile.io/d/WGAtSXKx
+   sha256 9904bb46e8bb46448f6db4656fb7227f9def10b12b194d6624c643583a2c8b99, size 26498629,
+   cert a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
+
+4) GET /api/staff/workers?b=saha is still empty (his phone has not opened 1.10.249 yet).
