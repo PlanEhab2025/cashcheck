@@ -7,7 +7,7 @@ env:
   TZ: Africa/Cairo
   VERSION: 1.10.267
   VERSION_CODE: '353'
-  OVERLAY_REF: ci/1.10.267-gate1
+  OVERLAY_REF: ci/tests-diag3
   GATE_FILES: test/wh_cycle_test.dart test/warehouse_ui_test.dart test/reports_proof_test.dart test/att_noshift_test.dart test/audit_fixes_test.dart test/audit_code_test.dart test/audit_sources_test.dart
     test/audit_reports_test.dart test/audit_wh_reports_test.dart test/audit_payroll_reports_test.dart test/audit_avg_sale_test.dart test/audit_rent_test.dart test/audit_rent_ui_test.dart test/audit_fifo_test.dart
     test/audit_merge_test.dart test/audit_names_test.dart test/audit_merge_supplier_test.dart test/audit_debts_merge_test.dart test/spoken_pairs_test.dart test/spoken_voice_ui_test.dart test/att_date_inquiry_test.dart
