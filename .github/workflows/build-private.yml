@@ -16,8 +16,8 @@ env:
     test/supplier_payment_test.dart test/manual_account_test.dart test/shift_purchase_modes_test.dart test/font_scale_test.dart test/sticky_expense_table_test.dart test/weekly_range_test.dart test/manual_item_name_test.dart
     test/report_cash_treatment_test.dart test/owner_sync_disabled_test.dart test/smart_alerts_test.dart test/rename_cashier_test.dart test/staff_pull_tick_test.dart test/shift_form_dropdown_test.dart test/regression_document_cycle_test.dart
     test/zz_advplan_fix_test.dart test/daily_two_items_test.dart test/zz_repro201_test.dart test/owner_report_outbox_test.dart test/supplier_ledger_test.dart test/net_cash_withdrawals_test.dart test/staff_branch_links_test.dart test/share_renewal_test.dart
-  OVERLAY_CIPHER_SHA: 24db42a760808215a0ea6b6a8fd0ccf9a365664e5ede83461c2d9acbe313185f
-  OVERLAY_PLAIN_SHA: e8b2318ab2f906477b885ef9632720b5a6ccb645cf1d68f07269adbcd4ce36ed
+  OVERLAY_CIPHER_SHA: 266b8249476c567c36f6d0d2d7730d34abef54af1553e3824632f29dbf4b1984
+  OVERLAY_PLAIN_SHA: 9427549440f5c6b8fe4df8ddfd3570ac622fb38da5906b21e07debc5d952d683
   BASE_SHA: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
   BASE_PATCH_SHA: 07665de410c051883cc3a2a6d97593e58d4487b9031abba0650e51180532a002
 jobs:
@@ -335,27 +335,7 @@ jobs:
         FILES="test/backup_restore_test.dart test/staff_link_test.dart test/down_payment_test.dart test/shift_links_test.dart test/zz_inner10_test.dart test/large_advance_delete_test.dart test/alerts_exact_boundary_test.dart test/manual_flag_on_create_test.dart test/cc_item1_probe_test.dart test/workers_table_test.dart test/shift_list_fit_test.dart test/num_fmt_test.dart test/date_advance_test.dart test/assistant_registry_test.dart test/large_adv_src_edit_test.dart"
         flutter test --no-pub --timeout 45s --concurrency=2 --reporter json $FILES > /tmp/d3.jsonl 2>/tmp/d3.err
         echo "EXIT=$?"
-        python3 - <<'PYR'
-        import json,collections
-        suites={}; tests={}; fails=[]
-        for line in open('/tmp/d3.jsonl',encoding='utf-8',errors='replace'):
-            try: j=json.loads(line)
-            except ValueError: continue
-            t=j.get('type')
-            if t=='suite': suites[j['suite']['id']]=j['suite'].get('path','')
-            elif t=='testStart': tests[j['test']['id']]=(j['test'].get('suiteID'),j['test'].get('name',''))
-            elif t=='error':
-                tid=j.get('testID'); s,n=tests.get(tid,(None,''))
-                fails.append((suites.get(s,'?'),n,(j.get('error') or '')[:400].replace('
-',' | ')))
-        by=collections.Counter(f[0] for f in fails)
-        print('FAILCOUNT', len(fails))
-        for f in fails[:40]:
-            print('##', f[0], '::', f[1][:70])
-            print('   ', f[2][:400])
-        print('--- per file ---')
-        for k,v in by.most_common(30): print(v,k)
-        PYR
+        python3 tool/parse_d3.py /tmp/d3.jsonl
         echo '--- stderr tail ---'
         tail -5 /tmp/d3.err
         exit 0
