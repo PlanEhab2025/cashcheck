@@ -63,94 +63,94 @@ jobs:
           flutter pub get
           # الملفات المحلية والمعزولة مستثناة من التشغيل التلقائي (مش متحذوفة).
           cat > /tmp/skip.txt <<'SKIP'
-test/actions196_test.dart
-test/assistant_registry_test.dart
-test/asst_test.dart
-test/cc_backup_verify_test.dart
-test/cc_roundtrip_probe_test.dart
-test/daily_total_display_test.dart
-test/expense_summary_render_test.dart
-test/inventory195_test.dart
-test/live_test.dart
-test/manual_entry_location_test.dart
-test/manual_flag_on_create_test.dart
-test/num_fmt_test.dart
-test/post_entry_test.dart
-test/routing195_test.dart
-test/sheets_test.dart
-test/shiftlist_shot_test.dart
-test/shots_test.dart
-test/voice2_test.dart
-test/zz_189_shot_test.dart
-test/zz_190_shot_test.dart
-test/zz_192_shot_test.dart
-test/zz_194_shot_test.dart
-test/zz_195_shot_test.dart
-test/zz_196_shot_test.dart
-test/zz_197_shot_test.dart
-test/zz_198_shot_test.dart
-test/zz_a360_test.dart
-test/zz_ab_shot_test.dart
-test/zz_advdist_shot_test.dart
-test/zz_advinline_shot_test.dart
-test/zz_allocdlg_shot_test.dart
-test/zz_branch75_test.dart
-test/zz_cmp4_shot_test.dart
-test/zz_cmp91_shot_test.dart
-test/zz_cmp_shot_test.dart
-test/zz_compare_table_test.dart
-test/zz_ddmenu_shot_test.dart
-test/zz_debts_shot_test.dart
-test/zz_dialog75_test.dart
-test/zz_dup_shot_test.dart
-test/zz_editday_test.dart
-test/zz_expbug_shot_test.dart
-test/zz_expcmp_flow_test.dart
-test/zz_expcmp_shot_test.dart
-test/zz_expenses89_shot_test.dart
-test/zz_fmt104_test.dart
-test/zz_fmtprobe_test.dart
-test/zz_headers_shot_test.dart
-test/zz_hscroll73_test.dart
-test/zz_inner10_test.dart
-test/zz_inner_shots_test.dart
-test/zz_mock_merged_test.dart
-test/zz_names77_test.dart
-test/zz_order_shot_test.dart
-test/zz_palette_shot_test.dart
-test/zz_paystmt_shot_test.dart
-test/zz_picker_shot_test.dart
-test/zz_pricediff_fix_test.dart
-test/zz_pricediff_shot_test.dart
-test/zz_purchtab_shot_test.dart
-test/zz_reg69_test.dart
-test/zz_reg_shot_test.dart
-test/zz_register_columns_test.dart
-test/zz_rep71_test.dart
-test/zz_review77_shot_test.dart
-test/zz_row76_shot_test.dart
-test/zz_rowshot88_test.dart
-test/zz_scroll72_test.dart
-test/zz_sheet2_shot_test.dart
-test/zz_shiftdiff_test.dart
-test/zz_shiftmode_shot_test.dart
-test/zz_shiftresult_shot_test.dart
-test/zz_shiftsheet_shot_test.dart
-test/zz_shot79_test.dart
-test/zz_shot81_test.dart
-test/zz_shots1048_test.dart
-test/zz_shotsatt_test.dart
-test/zz_stock_shot_test.dart
-test/zz_supplier77_test.dart
-test/zz_supplier_shot_test.dart
-test/zz_tabs_order_test.dart
-test/zz_tbl_shot_test.dart
-test/zz_theme_shot_test.dart
-test/zz_transfer_shot_test.dart
-test/zz_voice_flow_test.dart
-test/zz_voice_shot_test.dart
-test/alerts_exact_boundary_test.dart
-SKIP
+          test/actions196_test.dart
+          test/assistant_registry_test.dart
+          test/asst_test.dart
+          test/cc_backup_verify_test.dart
+          test/cc_roundtrip_probe_test.dart
+          test/daily_total_display_test.dart
+          test/expense_summary_render_test.dart
+          test/inventory195_test.dart
+          test/live_test.dart
+          test/manual_entry_location_test.dart
+          test/manual_flag_on_create_test.dart
+          test/num_fmt_test.dart
+          test/post_entry_test.dart
+          test/routing195_test.dart
+          test/sheets_test.dart
+          test/shiftlist_shot_test.dart
+          test/shots_test.dart
+          test/voice2_test.dart
+          test/zz_189_shot_test.dart
+          test/zz_190_shot_test.dart
+          test/zz_192_shot_test.dart
+          test/zz_194_shot_test.dart
+          test/zz_195_shot_test.dart
+          test/zz_196_shot_test.dart
+          test/zz_197_shot_test.dart
+          test/zz_198_shot_test.dart
+          test/zz_a360_test.dart
+          test/zz_ab_shot_test.dart
+          test/zz_advdist_shot_test.dart
+          test/zz_advinline_shot_test.dart
+          test/zz_allocdlg_shot_test.dart
+          test/zz_branch75_test.dart
+          test/zz_cmp4_shot_test.dart
+          test/zz_cmp91_shot_test.dart
+          test/zz_cmp_shot_test.dart
+          test/zz_compare_table_test.dart
+          test/zz_ddmenu_shot_test.dart
+          test/zz_debts_shot_test.dart
+          test/zz_dialog75_test.dart
+          test/zz_dup_shot_test.dart
+          test/zz_editday_test.dart
+          test/zz_expbug_shot_test.dart
+          test/zz_expcmp_flow_test.dart
+          test/zz_expcmp_shot_test.dart
+          test/zz_expenses89_shot_test.dart
+          test/zz_fmt104_test.dart
+          test/zz_fmtprobe_test.dart
+          test/zz_headers_shot_test.dart
+          test/zz_hscroll73_test.dart
+          test/zz_inner10_test.dart
+          test/zz_inner_shots_test.dart
+          test/zz_mock_merged_test.dart
+          test/zz_names77_test.dart
+          test/zz_order_shot_test.dart
+          test/zz_palette_shot_test.dart
+          test/zz_paystmt_shot_test.dart
+          test/zz_picker_shot_test.dart
+          test/zz_pricediff_fix_test.dart
+          test/zz_pricediff_shot_test.dart
+          test/zz_purchtab_shot_test.dart
+          test/zz_reg69_test.dart
+          test/zz_reg_shot_test.dart
+          test/zz_register_columns_test.dart
+          test/zz_rep71_test.dart
+          test/zz_review77_shot_test.dart
+          test/zz_row76_shot_test.dart
+          test/zz_rowshot88_test.dart
+          test/zz_scroll72_test.dart
+          test/zz_sheet2_shot_test.dart
+          test/zz_shiftdiff_test.dart
+          test/zz_shiftmode_shot_test.dart
+          test/zz_shiftresult_shot_test.dart
+          test/zz_shiftsheet_shot_test.dart
+          test/zz_shot79_test.dart
+          test/zz_shot81_test.dart
+          test/zz_shots1048_test.dart
+          test/zz_shotsatt_test.dart
+          test/zz_stock_shot_test.dart
+          test/zz_supplier77_test.dart
+          test/zz_supplier_shot_test.dart
+          test/zz_tabs_order_test.dart
+          test/zz_tbl_shot_test.dart
+          test/zz_theme_shot_test.dart
+          test/zz_transfer_shot_test.dart
+          test/zz_voice_flow_test.dart
+          test/zz_voice_shot_test.dart
+          test/alerts_exact_boundary_test.dart
+          SKIP
           ls test/*_test.dart | sort > /tmp/all.txt
           sort /tmp/skip.txt > /tmp/skip2.txt
           comm -23 /tmp/all.txt /tmp/skip2.txt > /tmp/run.txt
