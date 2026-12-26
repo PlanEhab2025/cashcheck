@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           patch -p1 < 1.10.221.patch
-          grep -q "^version: 1.10.272+358" proj/pubspec.yaml
+          grep -q "^version: 1.10.273+359" proj/pubspec.yaml
 
       - name: Prepare android build config
         run: |
