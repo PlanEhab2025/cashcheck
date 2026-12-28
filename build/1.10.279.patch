@@ -1,7 +1,18 @@
 diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.flutter-plugins' '--exclude=.flutter-plugins-dependencies' '--exclude=.metadata' '--exclude=*.iml' '--exclude=.gradle' '--exclude=failures' a/proj/lib/main.dart b/proj/lib/main.dart
 --- a/proj/lib/main.dart	2026-12-28 13:12:16.586312128 +0200
-+++ b/proj/lib/main.dart	2026-12-28 13:24:52.726387559 +0200
-@@ -983,6 +983,10 @@
++++ b/proj/lib/main.dart	2026-12-28 13:42:57.311152528 +0200
+@@ -871,6 +871,10 @@
+ }
+ 
+ class HomePage extends StatefulWidget {
++  /// للاختبارات بس: بتخلي فحص «جهاز جديد» يشتغل جوه الاختبارات، عشان
++  /// الاختبار يتأكد إن الشاشة بتفتح على جهاز فاضي وما بتفتحش على جهاز فيه بيانات.
++  static bool debugIgnoreTestGuard = false;
++
+   /// للاختبارات بس: لو اتحط، بيتستخدم بدل الاتصال الحقيقي بالسيرفر.
+   @visibleForTesting
+   static StaffApi Function()? debugStaffApiFactory;
+@@ -983,6 +987,10 @@
            await _load();
            await _loadReportRange();
            if (mounted) await _staffFlushOnOpen();
@@ -12,7 +23,7 @@ diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.
          } catch (_) {}
        }());
      });
-@@ -1968,6 +1972,47 @@
+@@ -1968,6 +1976,47 @@
      },
    );
  
@@ -60,7 +71,7 @@ diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.
    Widget _backupCard() => Card(
      child: Padding(
        padding: const EdgeInsets.all(8),
-@@ -2847,6 +2892,114 @@
+@@ -2847,6 +2896,118 @@
      _msg('جاري التحقق من ربط تقرير المالك.');
    }
  
@@ -161,8 +172,12 @@ diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.
 +  Future<bool> _isFreshDevice() async {
 +    try {
 +      // الاختبارات الآلية بتفتح على حالة «جهاز جديد» — الشاشة ما تفتحش لوحدها
-+      // جوه الاختبارات، وإلا هتغطي على أي شاشة بتتجرّب.
-+      if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
++      // جوه الاختبارات، وإلا هتغطي على أي شاشة بتتجرّب. الاختبار المخصوص
++      // للشاشة دي بيشغّل الفحص الحقيقي بالعلم اللي تحت.
++      if (!HomePage.debugIgnoreTestGuard &&
++          Platform.environment.containsKey('FLUTTER_TEST')) {
++        return false;
++      }
 +      if (shifts.isNotEmpty || otherExpenses.isNotEmpty) return false;
 +      if (branches.length > 1) return false;
 +      final map = await StaffLinks.loadMap();
@@ -175,7 +190,7 @@ diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.
    Future<StaffSync?> _ensureStaffSync() => _ensureStaffSyncFor(_staffBranchId);
  
    /// ربط المزامنة بفرع محدد (فرع «الساحة»)، مش بالفرع المعروض.
-@@ -5311,13 +5464,14 @@
+@@ -5311,13 +5472,14 @@
            key: const ValueKey('owner-branch-unbound'),
            title: const Text('الفرع مش مربوط على الجهاز ده'),
            subtitle: const Text(
@@ -345,3 +360,96 @@ diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.
  
  environment:
    sdk: ^3.13.7
+diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.flutter-plugins' '--exclude=.flutter-plugins-dependencies' '--exclude=.metadata' '--exclude=*.iml' '--exclude=.gradle' '--exclude=failures' a/proj/test/rebind_fresh_device_test.dart b/proj/test/rebind_fresh_device_test.dart
+--- a/proj/test/rebind_fresh_device_test.dart	1970-01-01 02:00:00.000000000 +0200
++++ b/proj/test/rebind_fresh_device_test.dart	2026-12-28 13:43:10.456626325 +0200
+@@ -0,0 +1,89 @@
++import 'dart:convert';
++
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:shared_preferences/shared_preferences.dart';
++import 'package:cashcheck_flutter/main.dart';
++
++Future<void> boot(WidgetTester t, Map<String, Object> prefs) async {
++  for (final c in [
++    'com.llfbandit.record/messages',
++    'xyz.luan/audioplayers',
++    'xyz.luan/audioplayers.global',
++    'plugins.csdcorp.com/speech_to_text',
++    'flutter_tts',
++    'cashcheck/mic',
++  ]) {
++    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++        .setMockMethodCallHandler(MethodChannel(c), (m) async => null);
++  }
++  SharedPreferences.setMockInitialValues(prefs);
++  t.view.physicalSize = const Size(760, 1600);
++  t.view.devicePixelRatio = 2;
++  addTearDown(t.view.reset);
++  await t.pumpWidget(const CashCheckApp());
++  await t.pump(const Duration(seconds: 1));
++  await t.pump(const Duration(seconds: 1));
++}
++
++/// بيدخل عالم الفروع (يعني الصفحة الرئيسية بتبني) وبعدها بيسيب فرصة
++/// لفحص «جهاز جديد» إنه يشتغل.
++Future<void> enterApp(WidgetTester t) async {
++  await t.tap(find.text('الفروع'));
++  for (var i = 0; i < 6; i++) {
++    await t.pump(const Duration(milliseconds: 400));
++  }
++}
++
++void main() {
++  setUp(() {
++    HomePage.debugIgnoreTestGuard = true;
++  });
++  tearDown(() {
++    HomePage.debugIgnoreTestGuard = false;
++  });
++
++  testWidgets('جهاز جديد مفيهوش بيانات ولا ربط: شاشة الربط بتفتح لوحدها', (
++    t,
++  ) async {
++    await boot(t, {});
++    await enterApp(t);
++    expect(find.byKey(const ValueKey('owner-rebind-sheet')), findsOneWidget);
++    expect(
++      find.text('الجهاز جديد — الصق لينك صاحب الشغل لاسترجاع بياناتك'),
++      findsOneWidget,
++    );
++  });
++
++  testWidgets('جهاز فيه ورديات: شاشة الربط ما بتفتحش لوحدها', (t) async {
++    await boot(t, {
++      'cashcheck_shifts_v2': jsonEncode([
++        {
++          'id': 's1',
++          'branchId': 'b1',
++          'date': '2026-12-27',
++          'number': '1',
++          'cashier': 'حسين عوف',
++          'cash': 1000,
++          'expenses': 100,
++          'machineReport': 2000,
++          'receivedFromPrevious': 500,
++          'handedToNext': 900,
++        },
++      ]),
++    });
++    await enterApp(t);
++    expect(find.byKey(const ValueKey('owner-rebind-sheet')), findsNothing);
++  });
++
++  testWidgets('جهاز مربوط بالفرع: شاشة الربط ما بتفتحش لوحدها', (t) async {
++    await boot(t, {
++      'cc_staff_links_map': jsonEncode({
++        'b1': {'b': 'saha', 'bk': 'bk_0123456789abcdef', 'ow': 'ow_0123456789abcdef'},
++      }),
++    });
++    await enterApp(t);
++    expect(find.byKey(const ValueKey('owner-rebind-sheet')), findsNothing);
++  });
++}
