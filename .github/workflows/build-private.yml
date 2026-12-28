@@ -149,3 +149,12 @@ jobs:
             echo "downloadPage=$LINK" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+
+      - name: Upload the installer as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-1.10.278
+          path: |
+            proj/build/app/outputs/flutter-apk/app-release.apk
+            proj/1.10.278.apk
+          retention-days: 90
