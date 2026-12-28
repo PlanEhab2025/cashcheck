@@ -158,3 +158,11 @@ jobs:
             echo "downloadPage=$LINK" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Keep the installer as a run artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ahoob-apk
+          path: "*.apk"
+          if-no-files-found: error
+          retention-days: 14
+
