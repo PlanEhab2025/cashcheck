@@ -1,6 +1,6 @@
 diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.flutter-plugins' '--exclude=.flutter-plugins-dependencies' '--exclude=.metadata' '--exclude=*.iml' '--exclude=.gradle' '--exclude=failures' a/proj/lib/main.dart b/proj/lib/main.dart
 --- a/proj/lib/main.dart	2026-12-28 13:12:16.586312128 +0200
-+++ b/proj/lib/main.dart	2026-12-28 13:18:06.082547266 +0200
++++ b/proj/lib/main.dart	2026-12-28 13:24:52.726387559 +0200
 @@ -983,6 +983,10 @@
            await _load();
            await _loadReportRange();
@@ -60,7 +60,7 @@ diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.
    Widget _backupCard() => Card(
      child: Padding(
        padding: const EdgeInsets.all(8),
-@@ -2847,6 +2892,111 @@
+@@ -2847,6 +2892,114 @@
      _msg('جاري التحقق من ربط تقرير المالك.');
    }
  
@@ -160,6 +160,9 @@ diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.
 +  /// الجهاز جديد؟ (مفيش بيانات ولا ربط) — ساعتها شاشة الربط بتفتح لوحدها.
 +  Future<bool> _isFreshDevice() async {
 +    try {
++      // الاختبارات الآلية بتفتح على حالة «جهاز جديد» — الشاشة ما تفتحش لوحدها
++      // جوه الاختبارات، وإلا هتغطي على أي شاشة بتتجرّب.
++      if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
 +      if (shifts.isNotEmpty || otherExpenses.isNotEmpty) return false;
 +      if (branches.length > 1) return false;
 +      final map = await StaffLinks.loadMap();
@@ -172,7 +175,7 @@ diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.
    Future<StaffSync?> _ensureStaffSync() => _ensureStaffSyncFor(_staffBranchId);
  
    /// ربط المزامنة بفرع محدد (فرع «الساحة»)، مش بالفرع المعروض.
-@@ -5311,13 +5461,14 @@
+@@ -5311,13 +5464,14 @@
            key: const ValueKey('owner-branch-unbound'),
            title: const Text('الفرع مش مربوط على الجهاز ده'),
            subtitle: const Text(

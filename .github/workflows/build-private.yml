@@ -12,7 +12,7 @@ env:
   PATCH_SHA256: ca2541f0752fb8bb00c2f1bc63bbf4ab2c6c80066d0564543fc020b9e91a66d0
   PATCH_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/ci/1.10.278-gate1/build/1.10.278.patch
   PATCH2_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/ci/1.10.279-gate1/build/1.10.279.patch
-  PATCH2_SHA256: 36cab18b786cdae9c83f2a4342ed95e1fae18b92e5ae5cc2912f12800735ad69
+  PATCH2_SHA256: 87ee60d42fab4adf94cdf7027519d38f74d92e3f1d497b4adccd584cce23c206
   BIN_BASE: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/ci/1.10.279-gate1/build/bin
   EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
