@@ -1,0 +1,344 @@
+diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.flutter-plugins' '--exclude=.flutter-plugins-dependencies' '--exclude=.metadata' '--exclude=*.iml' '--exclude=.gradle' '--exclude=failures' a/proj/lib/main.dart b/proj/lib/main.dart
+--- a/proj/lib/main.dart	2026-12-28 13:12:16.586312128 +0200
++++ b/proj/lib/main.dart	2026-12-28 13:10:24.432759985 +0200
+@@ -983,6 +983,10 @@
+           await _load();
+           await _loadReportRange();
+           if (mounted) await _staffFlushOnOpen();
++          // جهاز جديد مفيهوش بيانات ولا ربط: شاشة الربط تفتح لوحدها.
++          if (mounted && await _isFreshDevice()) {
++            await _openRebindSheet(auto: true);
++          }
+         } catch (_) {}
+       }());
+     });
+@@ -1968,6 +1972,47 @@
+     },
+   );
+ 
++  /// خانة ربط الجهاز بلينك صاحب الشغل — واحدة وزر واحد.
++  Widget _rebindCard() => Card(
++    child: Padding(
++      padding: const EdgeInsets.all(8),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.stretch,
++        children: [
++          const Text(
++            'ربط جهاز جديد',
++            style: TextStyle(fontWeight: FontWeight.bold),
++          ),
++          const SizedBox(height: 4),
++          const Text(
++            'لو غيّرت الموبايل: الصق لينك صاحب الشغل هنا، وبعدها استرجع نسختك من السحابة.',
++            style: TextStyle(fontSize: 12),
++          ),
++          const SizedBox(height: 6),
++          TextField(
++            key: const ValueKey('owner-rebind-card-field'),
++            controller: _rebindCtrl,
++            textDirection: TextDirection.ltr,
++            minLines: 1,
++            maxLines: 3,
++            decoration: const InputDecoration(
++              labelText: 'الصق لينك صاحب الشغل',
++              border: OutlineInputBorder(),
++              isDense: true,
++            ),
++          ),
++          const SizedBox(height: 6),
++          FilledButton.icon(
++            key: const ValueKey('owner-rebind-card-save'),
++            onPressed: _rebindBusy ? null : _rebindFromLink,
++            icon: const Icon(Icons.link, size: 18),
++            label: const Text('ربط'),
++          ),
++        ],
++      ),
++    ),
++  );
++
+   Widget _backupCard() => Card(
+     child: Padding(
+       padding: const EdgeInsets.all(8),
+@@ -2847,6 +2892,111 @@
+     _msg('جاري التحقق من ربط تقرير المالك.');
+   }
+ 
++  // ===== ربط جهاز جديد بلينك صاحب الشغل (طلب صاحب الشغل 28/12) =====
++  // خانة واحدة وزر واحد: بيلزق اللينك اللي عنده، والتطبيق يجيب مفتاح فرع
++  // جديد من السيرفر (بعد ما السيرفر يتأكد من التوكن) ويحفظه على الفرع ده.
++  final TextEditingController _rebindCtrl = TextEditingController();
++  bool _rebindBusy = false;
++
++  Future<void> _rebindFromLink() async {
++    final link = _rebindCtrl.text.trim();
++    if (link.isEmpty) {
++      _msg('الصق لينك صاحب الشغل الأول.');
++      return;
++    }
++    if (_rebindBusy) return;
++    setState(() => _rebindBusy = true);
++    final r = await StaffLinks.bindOwnerLink(link: link, api: _staffApi());
++    if (!mounted) return;
++    setState(() => _rebindBusy = false);
++    if (!r.ok || r.keys == null) {
++      _msg(r.message);
++      return;
++    }
++    final branch = _staffBranchId;
++    final map = await StaffLinks.loadMap();
++    map[branch] = r.keys!;
++    await StaffLinks.saveMap(map);
++    _ownerUnboundBranches.remove(branch);
++    _ownerLegacyOnlyBranches.remove(branch);
++    _staffSyncs.remove(branch);
++    _staffFlushedBranches.remove(branch);
++    _rebindCtrl.clear();
++    if (mounted) setState(() {});
++    _msg('${r.message}. تقدر تسترجع نسختك من السحابة.');
++  }
++
++  /// شاشة الربط. بتفتح لوحدها على جهاز جديد مفيهوش أي بيانات ولا ربط.
++  Future<void> _openRebindSheet({bool auto = false}) async {
++    await showDialog<void>(
++      context: context,
++      builder: (ctx) => AlertDialog(
++        key: const ValueKey('owner-rebind-sheet'),
++        title: const Text('ربط الجهاز بلينك صاحب الشغل'),
++        content: Column(
++          mainAxisSize: MainAxisSize.min,
++          crossAxisAlignment: CrossAxisAlignment.stretch,
++          children: [
++            if (auto) ...[
++              const Text(
++                'الجهاز جديد — الصق لينك صاحب الشغل لاسترجاع بياناتك',
++                style: TextStyle(fontWeight: FontWeight.bold),
++              ),
++              const SizedBox(height: 8),
++            ],
++            TextField(
++              key: const ValueKey('owner-rebind-field'),
++              controller: _rebindCtrl,
++              textDirection: TextDirection.ltr,
++              maxLines: 3,
++              minLines: 1,
++              decoration: const InputDecoration(
++                labelText: 'الصق لينك صاحب الشغل',
++                hintText: 'https://cashcheck-share.pages.dev/owner/#t=…',
++                border: OutlineInputBorder(),
++              ),
++            ),
++            const SizedBox(height: 8),
++            const Text(
++              'اللينك ده بيتبعت للسيرفر مرة واحدة بس، وما بيتحفظش عندنا.',
++              style: TextStyle(fontSize: 12),
++            ),
++          ],
++        ),
++        actions: [
++          TextButton(
++            onPressed: () => Navigator.pop(ctx),
++            child: const Text('بعدين'),
++          ),
++          FilledButton(
++            key: const ValueKey('owner-rebind-save'),
++            onPressed: _rebindBusy
++                ? null
++                : () async {
++                    Navigator.pop(ctx);
++                    await _rebindFromLink();
++                    if (!mounted) return;
++                    await _restoreFromCloud();
++                  },
++            child: const Text('ربط'),
++          ),
++        ],
++      ),
++    );
++  }
++
++  /// الجهاز جديد؟ (مفيش بيانات ولا ربط) — ساعتها شاشة الربط بتفتح لوحدها.
++  Future<bool> _isFreshDevice() async {
++    try {
++      if (shifts.isNotEmpty || otherExpenses.isNotEmpty) return false;
++      if (branches.length > 1) return false;
++      final map = await StaffLinks.loadMap();
++      return map.isEmpty;
++    } catch (_) {
++      return false;
++    }
++  }
++
+   Future<StaffSync?> _ensureStaffSync() => _ensureStaffSyncFor(_staffBranchId);
+ 
+   /// ربط المزامنة بفرع محدد (فرع «الساحة»)، مش بالفرع المعروض.
+@@ -5311,13 +5461,14 @@
+           key: const ValueKey('owner-branch-unbound'),
+           title: const Text('الفرع مش مربوط على الجهاز ده'),
+           subtitle: const Text(
+-            'البيانات محفوظة على الجهاز، وتقرير المالك مش هيتحدّث لحد ما الربط يرجع.',
++            'الصق لينك صاحب الشغل تحت عشان الجهاز يتنربط وتسترجع بياناتك من السحابة.',
+           ),
+           trailing: TextButton(
+             onPressed: _retryBranchBinding,
+             child: const Text('إعادة محاولة الربط'),
+           ),
+         ),
++      _rebindCard(),
+       FilledButton.tonalIcon(
+         onPressed: () async {
+           await Navigator.of(
+diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.flutter-plugins' '--exclude=.flutter-plugins-dependencies' '--exclude=.metadata' '--exclude=*.iml' '--exclude=.gradle' '--exclude=failures' a/proj/lib/staff_branch_links.dart b/proj/lib/staff_branch_links.dart
+--- a/proj/lib/staff_branch_links.dart	2026-12-28 13:12:16.587927149 +0200
++++ b/proj/lib/staff_branch_links.dart	2026-12-28 13:09:51.978744113 +0200
+@@ -36,6 +36,16 @@
+   return prefix + bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+ }
+ 
++
++/// نتيجة محاولة ربط جهاز جديد بلينك صاحب الشغل.
++class OwnerBindResult {
++  final bool ok;
++  final String message;
++  final String name;
++  final StaffKeys? keys;
++  const OwnerBindResult(this.ok, this.message, this.name, this.keys);
++}
++
+ /// مفاتيح الفروع محفوظة في التطبيق بس، مربوطة بمعرف الفرع.
+ class StaffLinks {
+   static const String mapKey = 'cc_staff_links_map';
+@@ -68,6 +78,67 @@
+     );
+   }
+ 
++
++  /// ربط جهاز جديد (أو جهاز اتغير) بلينك صاحب الشغل.
++  /// المفتاح بيتولد هنا في التطبيق، والسيرفر بيسجّل بصمته بس — مفيش مفتاح
++  /// بيرجع من السيرفر، والمفتاح القديم بيفضل شغال على الأجهزة التانية.
++  static Future<OwnerBindResult> bindOwnerLink({
++    required String link,
++    required StaffApi api,
++  }) async {
++    final token = ownerTokenFromLink(link);
++    if (token == null) {
++      return const OwnerBindResult(
++        false,
++        'اللينك ده مش لينك صاحب الشغل. اللينك بيبدأ بـ …/owner/#t=',
++        '',
++        null,
++      );
++    }
++    final branchKey = newStaffToken('bk_');
++    ({int status, String slug, String name, String error}) r;
++    try {
++      r = await api.rebindOwner(token: token, branchKey: branchKey);
++    } catch (_) {
++      return const OwnerBindResult(
++        false,
++        'مفيش نت. اتأكد من الاتصال وجرب تاني.',
++        '',
++        null,
++      );
++    }
++    if (r.status == 401) {
++      return const OwnerBindResult(
++        false,
++        'اللينك مش صالح أو اتقفل. اطلب لينك جديد من صاحب الشغل.',
++        '',
++        null,
++      );
++    }
++    if (r.status == 429) {
++      return const OwnerBindResult(
++        false,
++        'محاولات كتير على اللينك. استنى شوية وجرب تاني.',
++        '',
++        null,
++      );
++    }
++    if (r.status != 200 || r.slug.isEmpty) {
++      return const OwnerBindResult(
++        false,
++        'السيرفر مش بيرد. جرب تاني بعد شوية.',
++        '',
++        null,
++      );
++    }
++    return OwnerBindResult(
++      true,
++      'تم الربط بفرع ${r.name}',
++      r.name,
++      StaffKeys(branchSlug: r.slug, branchKey: branchKey, ownerToken: token),
++    );
++  }
++
+   /// مفاتيح الفرع: الموجودة، أو بتتعمل مرة واحدة على السيرفر (تسجيل فرع
+   /// جديد باسمه) وبتتحفظ. بيرجع null لو مفيش نت أول مرة.
+   static Future<StaffKeys?> ensure({
+diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.flutter-plugins' '--exclude=.flutter-plugins-dependencies' '--exclude=.metadata' '--exclude=*.iml' '--exclude=.gradle' '--exclude=failures' a/proj/lib/staff_link.dart b/proj/lib/staff_link.dart
+--- a/proj/lib/staff_link.dart	2026-12-28 13:12:16.587302598 +0200
++++ b/proj/lib/staff_link.dart	2026-12-28 13:09:51.978607021 +0200
+@@ -198,6 +198,19 @@
+ }
+ 
+ /// عميل الـAPI: كل الطلبات POST بجسم JSON ما عدا قراءة الأسماء.
++
++/// توكن صاحب الشغل من اللينك اللي بيلزقه المستخدم.
++/// اللينك الأصلي شكله: `https://cashcheck-share.pages.dev/owner/#t=ow_…`
++/// (التوكن بعد `#`، والجزء ده مايتبعتش للسيرفر مع فتح الصفحة).
++/// بنقبل كمان `?t=` أو التوكن لوحده، لأن الواتساب ساعات بيقص اللينك.
++String? ownerTokenFromLink(String raw) {
++  final s = raw.trim();
++  if (s.isEmpty) return null;
++  final m = RegExp(r'(ow_[A-Za-z0-9]{16,})').firstMatch(s);
++  if (m != null) return m.group(1);
++  return null;
++}
++
+ class StaffApi {
+   final String base;
+   final Future<({int status, String body})> Function(
+@@ -238,6 +251,30 @@
+     return r.status == 200;
+   }
+ 
++
++  /// ربط جهاز جديد بلينك صاحب الشغل.
++  /// التطبيق بيولّد مفتاح الفرع بنفسه (`bk_…`)، والسيرفر بيتأكد من توكن
++  /// صاحب الشغل ويسجّل بصمة المفتاح كجهاز إضافي. الرد ما فيهوش أي مفتاح.
++  Future<({int status, String slug, String name, String error})> rebindOwner({
++    required String token,
++    required String branchKey,
++  }) async {
++    final r = await send('POST', '/api/owner/rebind', {
++      't': token,
++      'k': branchKey,
++    }, null);
++    final j = _json(r.body);
++    final br = j['branch'];
++    final slug = br is Map ? '${br['id'] ?? ''}' : '';
++    final name = br is Map ? '${br['name'] ?? ''}' : '';
++    return (
++      status: r.status,
++      slug: slug,
++      name: name,
++      error: '${j['error'] ?? ''}',
++    );
++  }
++
+   /// رفع لقطة شهرية لصفحة صاحب الشغل: بنود مصاريف المدة وصافي النقدية
+   /// ببنوده. نفس أرقام التطبيق بالحرف (محسوبة من نفس الدوال).
+   Future<bool> publishOwnerSnapshot(
+diff -ruN '--exclude=.dart_tool' '--exclude=build' '--exclude=.git' '--exclude=.flutter-plugins' '--exclude=.flutter-plugins-dependencies' '--exclude=.metadata' '--exclude=*.iml' '--exclude=.gradle' '--exclude=failures' a/proj/pubspec.yaml b/proj/pubspec.yaml
+--- a/proj/pubspec.yaml	2026-12-28 13:12:16.595078373 +0200
++++ b/proj/pubspec.yaml	2026-12-28 13:12:16.595146323 +0200
+@@ -16,7 +16,7 @@
+ # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+ # In Windows, build-name is used as the major, minor, and patch parts
+ # of the product and file versions while build-number is used as the build suffix.
+-version: 1.10.278+364
++version: 1.10.279+365
+ 
+ environment:
+   sdk: ^3.13.7

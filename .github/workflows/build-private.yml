@@ -11,7 +11,9 @@ env:
   BASE_ZIP_SHA256: f6eaa5ee223c94299c94f3daea084e132fbb7ad96986ac3d4bc06a6daca0689b
   PATCH_SHA256: ca2541f0752fb8bb00c2f1bc63bbf4ab2c6c80066d0564543fc020b9e91a66d0
   PATCH_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/ci/1.10.278-gate1/build/1.10.278.patch
-  BIN_BASE: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/ci/1.10.278-gate1/build/bin
+  PATCH2_URL: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/ci/1.10.279-gate1/build/1.10.279.patch
+  PATCH2_SHA256: 642e8fcb57c1dd34de19ca209a12e62804c66190d1b4138576da22f7ad56493c
+  BIN_BASE: https://raw.githubusercontent.com/PlanEhab2025/cashcheck/ci/1.10.279-gate1/build/bin
   EXPECTED_CERT_SHA256: a97446473f2e2c13a09cbd86800de2a876607a4d9a7680c0970ee4660077f26d
 
 jobs:
@@ -31,16 +33,23 @@ jobs:
           curl -fsSL "$PATCH_URL" -o 1.10.278.patch
           echo "$PATCH_SHA256  1.10.278.patch" | sha256sum -c -
 
+      - name: Get the 1.10.279 patch (digest verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL "$PATCH2_URL" -o 1.10.279.patch
+          echo "$PATCH2_SHA256  1.10.279.patch" | sha256sum -c -
+
       - name: Apply patch and confirm version
         run: |
           set -euo pipefail
           patch -p1 < 1.10.278.patch
+          patch -p1 < 1.10.279.patch
           # الصور اللي اتغيرت (goldens/shots) بتيجي كملفات منفصلة: patch مش بيتعامل مع الباينري.
           mkdir -p proj/test/goldens proj/test/shots
           for f in test/goldens/edit_form.png test/goldens/shifts_table.png test/shots/manual194.png; do
             curl -fsSL "$BIN_BASE/$f" -o "proj/$f"
           done
-          grep -q "^version: 1.10.278+364" proj/pubspec.yaml
+          grep -q "^version: 1.10.279+365" proj/pubspec.yaml
           echo "VERSION_OK=$(grep '^version:' proj/pubspec.yaml)" 
 
       - name: Prepare android build config
